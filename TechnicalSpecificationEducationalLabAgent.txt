@@ -1,0 +1,214 @@
+# Technical Specification: Educational Lab Agent
+
+## 1. Product Definition
+
+**Product positioning**  
+Educational Lab Agent is an AI-assisted physics experiment teaching platform for university laboratories. It helps instructors and students generate experiment teaching materials, analyze uploaded data, and produce reports and PPT courseware.
+
+**Target users**  
+University instructors, experimental teaching centers, particle physics lab courses, MuGrid users, teaching assistants, and students.
+
+**Core user scenario**  
+User enters: “I want to conduct a muon lifetime measurement experiment.”  
+The system generates experiment design materials, accepts CSV data, analyzes lifetime spectra, fits an exponential decay model, calculates muon lifetime, and exports a report plus PPT.
+
+**MVP features**  
+- Experiment plan generation for muon lifetime measurement.
+- Knowledge-based generation of objectives, principles, equipment, procedures, precautions, data processing, error analysis, report template, and PPT outline.
+- CSV upload and validation.
+- Lifetime spectrum plotting.
+- Exponential fitting with uncertainty estimation.
+- Automatic report and PPT generation.
+- User/project/report/dataset management.
+
+**Future expansion**  
+- More experiments: muon velocity, muon flux, Compton scattering, Franck-Hertz, Michelson interferometer.
+- ROOT file support.
+- Instructor review workflow.
+- Rubric-based grading.
+- Lab device integration.
+- Multi-language courseware.
+- LMS integration.
+
+## 2. Agent Architecture Design
+
+**Main Agent**  
+Responsibility: orchestrates the whole workflow.  
+Input: user request, uploaded files, selected experiment type, user role.  
+Output: task plan, routed sub-agent calls, final experiment package.
+
+**Experiment Design Agent**  
+Responsibility: generates teaching design content.  
+Input: experiment topic, user level, syllabus constraints, retrieved knowledge.  
+Output: objectives, principles, equipment, procedures, precautions, data-processing plan.
+
+**Data Analysis Agent**  
+Responsibility: validates uploaded CSV data and performs numerical analysis.  
+Input: CSV dataset, column mapping, experiment metadata.  
+Output: cleaned data, histogram, fit parameters, muon lifetime, confidence interval, residuals, error analysis.
+
+**Report Generation Agent**  
+Responsibility: produces structured experiment reports.  
+Input: experiment design output, analysis output, charts, templates.  
+Output: editable report document, PDF export, report metadata.
+
+**PPT Generation Agent**  
+Responsibility: produces courseware for teaching.  
+Input: experiment design output, analysis summary, figures.  
+Output: PPTX with teaching flow, principles, diagrams, procedures, results, discussion questions.
+
+## 3. Technical Architecture
+
+**Frontend: Next.js + React + TypeScript**  
+Use Next.js App Router for a structured teaching workspace, upload pages, report preview, and PPT generation UI. Next.js supports modern React Server Components and server/client composition per official docs.
+
+**Backend: FastAPI + Python**  
+FastAPI fits the scientific stack because data analysis, SciPy, plotting, and ROOT bindings are Python-native. It also gives typed API contracts and async request handling.
+
+**Agent framework: CrewAI first, LangGraph optional later**  
+Use CrewAI for role-based multi-agent collaboration and flow orchestration, matching the local dev-crew direction. LangGraph can be considered later if the platform needs lower-level stateful graph orchestration.
+
+**RAG solution: PostgreSQL + pgvector for MVP; Qdrant for scale**  
+Use PostgreSQL with pgvector initially to keep metadata and embeddings together. Move to Qdrant if retrieval volume, hybrid search, metadata filtering, or latency requirements grow.
+
+**Data storage: PostgreSQL**  
+Store users, experiments, reports, datasets, analysis jobs, audit logs, and JSONB metadata.
+
+**File storage: S3-compatible object storage**  
+Use MinIO for local/on-prem deployments and S3 for cloud. Store CSVs, generated charts, reports, PPTX files, and analysis artifacts.
+
+## 4. Data Analysis Architecture
+
+**CSV workflow**  
+Upload CSV → validate file type/size → infer delimiter/encoding → detect required columns → map time/count channels → clean missing or invalid rows → persist raw and cleaned versions → create analysis job.
+
+**SciPy fitting workflow**  
+Build lifetime histogram → select fit range → define exponential decay model with optional background term → estimate initial parameters → run nonlinear least-squares fitting → extract covariance matrix → calculate lifetime and uncertainty → compute residuals, chi-square, reduced chi-square, and fit quality.
+
+**ROOT support solution**  
+MVP: export analysis results in CSV/JSON and generate ROOT-compatible data files later.  
+Beta: add PyROOT backend for histogram fitting and comparison with SciPy. ROOT is appropriate for particle/nuclear physics workflows and supports histogram fitting.
+
+**Chart generation solution**  
+Use Matplotlib for publication-ready static PNG/SVG/PDF charts in reports and PPTs. Use Plotly for interactive web previews.
+
+## 5. Knowledge Base Design
+
+```text
+knowledge/
+  experiments/
+    muon_lifetime.md
+    muon_velocity.md
+    muon_flux.md
+  physics/
+    cosmic_rays.md
+    muon_decay.md
+    poisson_statistics.md
+    exponential_decay.md
+  equipment/
+    scintillator_detector.md
+    photomultiplier_tube.md
+    time_to_digital_converter.md
+    mugrid_system.md
+  templates/
+    report_template.md
+    ppt_courseware_template.md
+  rubrics/
+    muon_lifetime_rubric.md
+```
+
+**RAG implementation**  
+Chunk by semantic sections, not arbitrary length. Attach metadata: experiment type, teaching level, topic, equipment, source, version, language. Use hybrid retrieval where possible: keyword search for exact physics terms plus vector search for conceptual matches. The Main Agent should retrieve knowledge before generation, pass cited context into sub-agents, and require output to reference retrieved sections.
+
+## 6. System Module Decomposition
+
+```text
+educational-lab-agent/
+  frontend/
+    app/
+    components/
+    features/experiments/
+    features/datasets/
+    features/reports/
+    features/ppt/
+  backend/
+    app/
+      api/
+      agents/
+      analysis/
+      rag/
+      reports/
+      ppt/
+      storage/
+      db/
+      schemas/
+      services/
+    tests/
+  knowledge/
+  templates/
+    reports/
+    ppt/
+  artifacts/
+  docs/
+    technical_spec.md
+    api_spec.md
+    deployment.md
+```
+
+## 7. Database Design
+
+**users**  
+`id`, `email`, `name`, `role`, `institution`, `password_hash` or SSO id, `created_at`, `updated_at`.
+
+**experiments**  
+`id`, `owner_id`, `title`, `experiment_type`, `status`, `input_prompt`, `generated_design_json`, `knowledge_refs_json`, `created_at`, `updated_at`.
+
+**datasets**  
+`id`, `experiment_id`, `uploader_id`, `filename`, `file_uri`, `cleaned_file_uri`, `schema_json`, `row_count`, `analysis_status`, `created_at`.
+
+**reports**  
+`id`, `experiment_id`, `dataset_id`, `report_type`, `status`, `content_json`, `docx_uri`, `pdf_uri`, `pptx_uri`, `created_at`, `updated_at`.
+
+## 8. API Design
+
+- `POST /auth/login`
+- `GET /users/me`
+- `POST /experiments`
+- `GET /experiments`
+- `GET /experiments/{id}`
+- `POST /experiments/{id}/generate-design`
+- `POST /experiments/{id}/datasets`
+- `GET /datasets/{id}`
+- `POST /datasets/{id}/analyze`
+- `GET /analysis-jobs/{id}`
+- `POST /experiments/{id}/generate-report`
+- `POST /experiments/{id}/generate-ppt`
+- `GET /reports/{id}`
+- `GET /reports/{id}/download`
+- `GET /knowledge/search`
+
+## 9. Development Roadmap
+
+**Phase 1 MVP, 4-6 weeks**  
+Muon lifetime only, RAG knowledge base, experiment design generation, CSV upload, SciPy fitting, static charts, report/PPT generation, basic auth, PostgreSQL, local object storage.
+
+**Phase 2 Beta, 6-8 weeks**  
+Multiple experiments, instructor editing, report preview, improved templates, Plotly interactive charts, job queue, rubric checks, ROOT optional backend, better error analysis.
+
+**Phase 3 Production, 8-12 weeks**  
+Multi-tenant institutions, SSO, audit logs, scalable storage, observability, permission system, LMS integration, versioned knowledge base, deployment hardening.
+
+## 10. Risk Analysis
+
+**Technical risks**  
+Poor CSV quality, unstable fits, hallucinated physics content, inconsistent report formatting, large file handling, ROOT environment complexity.
+
+**Product risks**  
+Instructors may require strict curriculum alignment; students may over-rely on generated reports; generated PPTs may need manual review.
+
+**Business risks**  
+University procurement cycles are slow; lab hardware ecosystems vary; MuGrid-specific integration may require vendor or lab cooperation.
+
+## Recommended Sources
+
+Official docs checked: [Next.js App Router](https://nextjs.org/docs/app), [FastAPI](https://fastapi.tiangolo.com/), [CrewAI](https://docs.crewai.com/), [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview), [pgvector](https://github.com/pgvector/pgvector), [Qdrant](https://qdrant.tech/documentation/), [MinIO](https://www.min.io/), [SciPy curve_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.curve_fit.html), [ROOT fitting](https://root.cern/manual/fitting/), [Matplotlib savefig](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html), and [Plotly Python](https://plotly.com/python/).

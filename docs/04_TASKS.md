@@ -1,0 +1,151 @@
+# Educational Lab Agent - Executable Task Backlog
+
+## 1. Document Purpose
+
+This backlog breaks the project into executable tasks for human developers and AI Coding Agents. Each task includes an ID, description, prerequisites, estimated effort, inputs, outputs, and acceptance criteria.
+
+Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_SPEC.md) for technical design, and [03_ENGINEERING_PLAN.md](03_ENGINEERING_PLAN.md) for phase sequencing.
+
+## 2. Task Conventions
+
+- Estimated effort is expressed in ideal person-days.
+- Inputs include related PRD requirement IDs and relevant design references.
+- Outputs use project-relative paths or artifact names, not hardcoded absolute paths.
+- Each task should be completed on a branch named with its task ID once Git is initialized.
+- Tasks may be split further during implementation, but child tasks must keep traceability to the parent task and PRD IDs.
+
+## 3. Phase 0 - Definition and Project Readiness
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | Finalize documentation baseline and glossary. | Source specification available. | 1 day | PRD all sections, Tech Spec all sections, Engineering Plan Phase 0. | `docs/` documentation set, glossary section or separate glossary candidate. | All required docs exist; terminology for experiment, dataset, report, artifact, job, knowledge chunk, and role is consistent. |
+| TASK-002 | Confirm requirement traceability matrix. | TASK-001. | 0.5 day | FR-001 through FR-020, NFR-001 through NFR-012. | Requirement-to-task mapping in this backlog. | Every FR maps to at least one task; every task references at least one PRD or NFR input. |
+| TASK-003 | Define repository and environment conventions. | TASK-001. | 0.5 day | NFR-005, NFR-012, Engineering Plan branching strategy. | Project setup notes, branch naming rules, environment naming rules. | Windows paths with spaces are explicitly considered; no app design requires machine-specific absolute paths. |
+| TASK-004 | Define UX workflow inventory for MVP. | TASK-001. | 1 day | UR-001 through UR-008, FR-001 through FR-016. | MVP workflow list for project creation, upload, analysis, report, and PPT. | Each MVP workflow has actor, entry point, success state, and failure state. |
+| TASK-005 | Define validation and quality gates. | TASK-001. | 1 day | NFR-001 through NFR-012, Engineering Plan acceptance criteria. | Quality gate checklist for docs, tests, analysis, generation, and exports. | Gates are measurable and can be applied by AI Coding Agents before handoff. |
+| TASK-006 | Align Phase 0 planning documents with architecture review and updated tech spec. | TASK-001, TASK-002. | 0.5 day | Tech Spec Sections 8, 9, 14; Architecture Review Sections 7, 8, 10, 11. | Updated `docs/03_ENGINEERING_PLAN.md` and `docs/04_TASKS.md`. | Engineering plan and task backlog reflect Artifact Registry, Job System, renderer decisions, deterministic analysis constraints, and narrowed Phase 1 scope. |
+
+## 4. Phase 1 - Foundation Scope and Thin Infrastructure
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-101 | Create minimal project directory scaffold only. | TASK-003, TASK-006. | 0.5 day | NFR-005, NFR-012, Engineering Plan Phase 0 acceptance criteria. | Empty directories: `frontend/`, `backend/`, `knowledge/`, `templates/reports/`, `templates/ppt/`, `tests/`. | The exact requested directories exist; no source code, package manifests, config files, sample data, or business logic are created; Git is not initialized. |
+| TASK-102 | Define local development profile and environment assumptions. | TASK-101. | 1 day | NFR-005, Tech Spec deployment shape, Architecture Review Section 8. | `docs/06_LOCAL_DEVELOPMENT.md`, preliminary `docs/07_QUALITY_GATES.md`, and scaffold placeholder files. | Development profile uses relative paths; Windows paths with spaces are explicitly covered; no secrets or machine-specific absolute paths are required; placeholders are structural only and no app logic is introduced. |
+| TASK-103 | Define Phase 1 testing framework and quality gates. | TASK-101, TASK-102. | 1 day | NFR-012, Engineering Plan Phase 1 acceptance criteria, Architecture Review Sections 8 and 11. | Test strategy, quality gate checklist, naming conventions, and minimum validation expectations. | Gates cover docs validation, schema validation, scaffold integrity, backend tests, frontend tests, deterministic analysis fixtures, and export fixture checks before feature work proceeds. |
+| TASK-104 | Define MVP permission model and RBAC strategy. | TASK-102. | 1 day | FR-001, NFR-004, PRD user roles, Tech Spec API contract rules. | MVP role-permission matrix for instructor, teaching assistant, student/read-only, and admin/operator boundaries. | Protected resources, allowed actions, denied actions, and endpoint-level access expectations are documented; SSO and multi-tenant policy remain out of MVP. |
+| TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures. | MVP API schema document covering auth, experiments, datasets, jobs, artifacts, analysis, reports, PPT generation, and knowledge search. | Every MVP endpoint has request body, response body, error shape, auth requirement, job/artifact ID behavior, and at least one example payload. |
+| TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints. | Sample dataset specification, valid/invalid CSV cases, expected result ranges, and tolerance policy. | Required columns, units, fit range assumptions, valid sparse/noisy cases, invalid cases, and expected lifetime tolerance bands are documented before analysis implementation. |
+| TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | Metadata model, artifact type/status constants, storage URI contract, and validation tests. | Artifact metadata can be created, read, status-updated, and linked to source artifacts without implementing report/PPT/data-analysis business workflows. |
+| TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | Generic job model, job status transitions, idempotency key rule, and failure metadata contract. | Jobs can be created, claimed, marked succeeded/failed/canceled, and linked to output artifact IDs without implementing actual analysis or generation workers. |
+| TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend. | Frontend app shell, navigation, project workspace placeholder routes. | Frontend starts locally after dependencies are intentionally added in a later approved implementation step; placeholder routes contain no business workflow logic. |
+| TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API. | Backend app shell, health endpoint, API versioning pattern. | Backend starts locally after dependencies are intentionally added in a later approved implementation step; health and version routes contain no business workflow logic. |
+| TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model. | Migration files and database models for core entities. | Schema includes users, experiments, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and minimal audit/event records. |
+| TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | Storage service, object key rules, local storage profile. | Raw upload, cleaned data, chart, report, PPT, and diagnostics object classes can be represented through artifact registry metadata. |
+| TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix. | Auth endpoints, user model integration, role checks. | Users can authenticate and access only permitted project resources according to the MVP permission matrix. |
+| TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control. | Append-only event records for upload, generation request, download, and permission-sensitive actions. | MVP event logging exists for troubleshooting and traceability; searchable admin audit reporting remains deferred to Phase 4. |
+
+## 5. Phase 2 - Knowledge and Agent Foundation
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-201 | Create MVP muon lifetime knowledge base content. | TASK-001. | 2 days | FR-003, FR-004, NFR-001, Tech Spec RAG source layout. | `knowledge/experiments/`, `knowledge/physics/`, `knowledge/equipment/`, `knowledge/templates/`. | Required muon lifetime, muon decay, statistics, equipment, report, and PPT template content exists and is reviewable. |
+| TASK-202 | Implement knowledge ingestion pipeline. | TASK-111, TASK-201. | 3 days | FR-003, FR-005, NFR-011, Tech Spec RAG chunking. | Ingestion workflow for knowledge documents and chunks. | Knowledge files are chunked semantically with metadata, version, checksum, and searchable records. |
+| TASK-203 | Implement RAG retrieval service. | TASK-202. | 3 days | FR-003, NFR-001, Tech Spec retrieval strategy. | Retrieval service and `/knowledge/search` behavior. | Query returns relevant chunks filtered by experiment type, topic, language, and version metadata. |
+| TASK-204 | Implement experiment project CRUD. | TASK-111, TASK-113. | 2 days | FR-001, FR-002, FR-016. | Experiment create, list, detail, and status update behavior. | Users can create and reopen a muon lifetime experiment project with prompt and status. |
+| TASK-205 | Implement Main Agent orchestration skeleton. | TASK-108, TASK-203, TASK-204. | 3 days | FR-002, FR-003, NFR-012, Tech Spec agent architecture. | Agent orchestration service and persisted generation metadata. | Main Agent retrieves knowledge before design generation and stores task plan and status. |
+| TASK-206 | Implement Experiment Design Agent output contract. | TASK-205. | 3 days | FR-004, FR-005, NFR-001. | Structured experiment design JSON and persistence. | Output contains objectives, principles, equipment, procedures, precautions, data-processing plan, error-analysis guidance, report outline, PPT outline, and knowledge refs. |
+| TASK-207 | Implement experiment design UI flow. | TASK-109, TASK-204, TASK-206. | 3 days | FR-002, FR-004, FR-016. | Project creation and generated design view. | User can request generation and inspect structured design content in the workspace. |
+
+## 6. Phase 2 - Data Upload and Analysis MVP
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-301 | Implement CSV upload API and storage. | TASK-112, TASK-204. | 2 days | FR-006, FR-015. | Dataset upload endpoint, raw file storage, dataset record. | Valid CSV uploads create dataset records and immutable raw file artifacts. |
+| TASK-302 | Implement CSV validation and schema detection. | TASK-301. | 3 days | FR-007, FR-008, NFR-007. | Validation service, schema JSON, user-readable errors. | File type, size, encoding, delimiter, required columns, missing values, and invalid rows are detected. |
+| TASK-303 | Implement cleaned dataset artifact creation. | TASK-302, TASK-112. | 2 days | FR-006, FR-007, NFR-003. | Cleaned dataset file and cleaning metadata. | Raw and cleaned files are persisted separately and linked to validation metadata. |
+| TASK-304 | Implement analysis job execution. | TASK-108, TASK-303. | 3 days | FR-009, Tech Spec analysis workflow. | Analysis job worker and result persistence. | Jobs transition through lifecycle states and persist results or failure diagnostics. |
+| TASK-305 | Implement lifetime histogram and static charts. | TASK-304. | 2 days | FR-009, FR-011, NFR-003. | Histogram chart, chart metadata, chart artifact storage. | Histogram artifacts are generated from cleaned data and linked to the analysis job. |
+| TASK-306 | Implement exponential fitting and uncertainty estimation. | TASK-304, TASK-305. | 4 days | FR-010, NFR-003, Tech Spec muon lifetime fitting. | Fit result JSON, covariance, uncertainty, residuals, chi-square metrics. | Valid teaching data produces lifetime estimate, uncertainty, residuals, and fit-quality metrics; invalid fit persists diagnostics. |
+| TASK-307 | Implement analysis result API and review UI. | TASK-207, TASK-306. | 3 days | FR-009, FR-011, FR-016. | Analysis detail endpoint and UI result view. | User can inspect charts, fit parameters, residuals, confidence interval, and fit-quality notes. |
+
+## 7. Phase 2 - Report and PPT MVP
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-401 | Create MVP report template. | TASK-201, TASK-306. | 1.5 days | FR-012, FR-013, Tech Spec report structure. | `templates/reports/` MVP template and structured content schema. | Template supports all required report sections and references chart artifacts. |
+| TASK-402 | Implement report structured content generation. | TASK-206, TASK-306, TASK-401. | 3 days | FR-012, NFR-001, NFR-006. | Report content JSON and report record. | Report content includes experiment context, dataset summary, charts, fit results, uncertainty, error analysis, conclusion, and references. |
+| TASK-403 | Implement report document and PDF export. | TASK-402, TASK-112. | 3 days | FR-013, NFR-006. | Editable report file, PDF file, report artifact metadata. | User can download report exports; failed PDF rendering can be retried without rerunning analysis. |
+| TASK-404 | Implement report preview UI. | TASK-307, TASK-403. | 2 days | FR-012, FR-013, FR-016. | Report preview route and download actions. | User can preview report metadata and download available formats from the project workspace. |
+| TASK-405 | Create MVP PPT template and slide model. | TASK-201, TASK-306. | 1.5 days | FR-014, Tech Spec PPT slide structure. | `templates/ppt/` MVP template and slide model schema. | Slide model supports title, objectives, principles, setup, procedure, analysis, discussion, summary, and references. |
+| TASK-406 | Implement PPTX generation. | TASK-206, TASK-306, TASK-405. | 3 days | FR-014, NFR-006. | PPTX artifact, slide model JSON, report record linkage. | User can generate and download editable PPTX courseware tied to experiment, dataset, analysis job, and template version. |
+| TASK-407 | Implement generated artifact index. | TASK-403, TASK-406. | 2 days | FR-015, FR-016, NFR-003. | Artifact list, metadata view, download links. | Project detail shows generated reports, PPTs, charts, dataset files, statuses, and timestamps. |
+
+## 8. Phase 2 - MVP Validation
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-501 | Create MVP sample dataset and expected analysis baseline. | TASK-106, TASK-306. | 1 day | FR-009, FR-010, NFR-003. | Sample CSV and expected result notes. | Sample dataset produces stable fit outputs within documented tolerances from TASK-106. |
+| TASK-502 | Implement backend unit and integration tests for MVP services. | TASK-103, TASK-403, TASK-406. | 4 days | FR-001 through FR-016, NFR-003, NFR-004. | Backend test suite. | Tests cover auth, projects, uploads, validation, analysis, report, PPT, storage, and error paths. |
+| TASK-503 | Implement frontend workflow tests for MVP. | TASK-103, TASK-404, TASK-407. | 3 days | FR-001, FR-002, FR-006, FR-009, FR-012, FR-014, FR-016. | Frontend workflow tests. | Tests cover project creation, design generation, dataset upload, analysis review, report download, and PPT download. |
+| TASK-504 | Run MVP end-to-end acceptance validation. | TASK-501, TASK-502, TASK-503. | 2 days | MVP definition, Engineering Plan Phase 2 criteria. | MVP acceptance report. | A muon lifetime project can be completed from prompt to report and PPT exports with traceable artifacts. |
+
+## 9. Phase 3 - Beta Teaching Workflow
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-601 | Implement instructor editing for generated design content. | TASK-504. | 3 days | FR-017, NFR-006. | Editable design content UI and version metadata. | Instructor can edit generated sections and preserve original generated version. |
+| TASK-602 | Implement review and approval workflow. | TASK-601. | 3 days | FR-017, NFR-009, NFR-010. | Review statuses, reviewer metadata, audit events. | Materials can move through draft, reviewed, approved, and rejected states. |
+| TASK-603 | Improve report and PPT templates for pilot teaching use. | TASK-504, TASK-602. | 3 days | UR-009, FR-012, FR-014. | Updated templates and pilot-ready exports. | Pilot users can produce consistent courseware and reports with fewer manual edits. |
+| TASK-604 | Implement interactive Plotly analysis preview. | TASK-307. | 3 days | UR-009, FR-009, FR-011. | Interactive chart preview and fit inspection UI. | User can inspect data and fit visually without changing stored static report artifacts unless analysis is rerun. |
+| TASK-605 | Implement rubric checks for generated reports. | TASK-402, TASK-602. | 3 days | UR-009, UR-012, FR-017, FR-020. | Rubric check service and report warnings. | Missing report sections and weak analysis explanations are flagged for instructor review. |
+| TASK-606 | Add experiment configuration model for expansion. | TASK-504. | 4 days | FR-018, NFR-008. | Experiment type configuration schema and service changes. | Muon lifetime is represented through reusable configuration rather than hardcoded one-off logic. |
+| TASK-607 | Add second experiment pilot. | TASK-606. | 4 days | UR-010, FR-018. | One additional configured experiment and knowledge set. | Additional experiment can generate design content and follow the same project workflow where analysis support is defined. |
+| TASK-608 | Add optional ROOT comparison backend. | TASK-306, TASK-606. | 5 days | UR-012, FR-020. | Optional PyROOT analysis path and comparison output. | ROOT support can be enabled for compatible environments and disabled without affecting SciPy analysis. |
+
+## 10. Phase 4 - Production Hardening
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-701 | Implement institution and tenant boundaries. | TASK-504. | 4 days | UR-011, FR-019, NFR-004. | Tenant model, permission checks, admin views. | Users cannot access projects, files, reports, or audit logs outside their authorized tenant. |
+| TASK-702 | Implement SSO integration. | TASK-701. | 4 days | UR-011, NFR-004. | SSO configuration and authentication flow. | Supported SSO provider can authenticate users and assign or map roles. |
+| TASK-703 | Expand audit logging and admin reporting. | TASK-114, TASK-701. | 3 days | FR-019, NFR-009. | Audit event coverage and admin audit views. | Upload, analysis, generation, download, permission, and admin events are searchable. |
+| TASK-704 | Add observability and operational health checks. | TASK-504. | 3 days | NFR-002, NFR-007, NFR-009. | Metrics, logs, health checks, job failure visibility. | Operators can diagnose API errors, storage failures, job failures, and slow workflows. |
+| TASK-705 | Implement backup and restore procedure. | TASK-701, TASK-704. | 3 days | NFR-003, NFR-004. | Backup plan, restore test evidence, retention configuration. | Database and object storage artifacts can be restored in a documented test. |
+| TASK-706 | Harden deployment documentation and configuration. | TASK-704, TASK-705. | 3 days | NFR-005, Engineering Plan Phase 4. | Deployment guide for local, on-premise, and cloud-compatible environments. | New operator can deploy the platform using documented environment variables and storage settings. |
+| TASK-707 | Run production readiness review. | TASK-701 through TASK-706. | 2 days | Engineering Plan Phase 4 acceptance criteria. | Production readiness report. | Security, backups, observability, deployment, tenant isolation, and auditability are reviewed with unresolved risks listed. |
+
+## 11. Phase 5 - Ecosystem Expansion
+
+| Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-801 | Add additional experiment catalog. | TASK-606, TASK-707. | 5 days | UR-010, FR-018, FR-020. | Configured experiments such as muon velocity, muon flux, Compton scattering, Franck-Hertz, or Michelson interferometer. | At least two additional experiments are available through the reusable experiment model. |
+| TASK-802 | Implement LMS export or integration workflow. | TASK-707. | 5 days | UR-012, FR-020. | LMS integration adapter or export package. | Instructors can export course materials in a format accepted by the target LMS workflow. |
+| TASK-803 | Implement multi-language courseware workflow. | TASK-603, TASK-707. | 4 days | UR-012, FR-020, NFR-001. | Language-aware templates, terminology controls, translated exports. | Generated courseware preserves scientific terms and references across supported languages. |
+| TASK-804 | Design lab device integration ingestion path. | TASK-707. | 4 days | UR-012, FR-020, NFR-003. | Device ingestion design and prototype connector. | Device data enters through validation and storage rules rather than bypassing dataset controls. |
+| TASK-805 | Implement advanced rubric-based grading support. | TASK-605, TASK-707. | 5 days | UR-012, FR-020, NFR-010. | Rubric scoring workflow and instructor review UI. | Rubric output is explainable, editable, and never final without instructor review. |
+| TASK-806 | Run ecosystem expansion acceptance review. | TASK-801 through TASK-805. | 2 days | Engineering Plan Phase 5 acceptance criteria. | Expansion readiness report. | Additional experiments and integrations are documented, tested, and mapped back to product requirements. |
+
+## 12. Traceability Summary
+
+| PRD Item | Primary Tasks |
+| --- | --- |
+| FR-001 | TASK-101, TASK-104, TASK-109, TASK-110, TASK-111, TASK-113 |
+| FR-002 | TASK-204, TASK-205, TASK-207 |
+| FR-003 | TASK-201, TASK-202, TASK-203, TASK-205 |
+| FR-004 | TASK-206, TASK-207 |
+| FR-005 | TASK-202, TASK-206 |
+| FR-006 | TASK-107, TASK-112, TASK-301, TASK-303 |
+| FR-007 | TASK-302, TASK-303 |
+| FR-008 | TASK-302, TASK-307 |
+| FR-009 | TASK-106, TASK-108, TASK-304, TASK-305, TASK-306, TASK-307 |
+| FR-010 | TASK-106, TASK-306, TASK-501 |
+| FR-011 | TASK-305, TASK-307 |
+| FR-012 | TASK-108, TASK-401, TASK-402, TASK-404 |
+| FR-013 | TASK-112, TASK-403, TASK-404 |
+| FR-014 | TASK-108, TASK-405, TASK-406 |
+| FR-015 | TASK-107, TASK-108, TASK-111, TASK-112, TASK-407 |
+| FR-016 | TASK-105, TASK-107, TASK-109, TASK-110, TASK-204, TASK-207, TASK-307, TASK-404, TASK-407 |
+| FR-017 | TASK-601, TASK-602 |
+| FR-018 | TASK-606, TASK-607, TASK-801 |
+| FR-019 | TASK-114, TASK-701, TASK-703 |
+| FR-020 | TASK-608, TASK-801, TASK-802, TASK-803, TASK-804, TASK-805 |

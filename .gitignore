@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Node and frontend builds
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.turbo/
+.parcel-cache/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+!*.env.example
+
+# Generated artifacts and temporary output
+artifacts/
+generated/
+storage/
+tmp/
+temp/
+*.tmp
+*.temp
+*.log
+*.bak
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
