@@ -34,7 +34,7 @@ Phase 1 test preparation does not include:
 | Frontend linting | With the frontend workspace shell | UI code quality and accessibility basics | Must run through `npm run lint`. |
 | Playwright | After the frontend shell and API stubs or backend shell exist | Browser smoke tests for critical routes and workflow states | Full workflow tests come later with MVP implementation. |
 | API contract validation | After TASK-105 schemas exist and backend routes begin | Validate request, response, error, auth, and permission behavior | Must be in place before endpoint behavior is considered complete. |
-| Deterministic analysis fixtures | TASK-106 | Define sample CSV cases and numeric tolerances | Fixture files are created later; TASK-106 owns expected behavior. |
+| Deterministic analysis fixtures | TASK-106 | Define sample CSV cases and numeric tolerances | Initial fixture files live under `samples/`; automated tests may mirror or reference them later. |
 
 ## 4. MVP Test Coverage
 
@@ -114,15 +114,25 @@ The following test categories are intentionally deferred beyond the MVP foundati
 
 ## 6. Deterministic Analysis Test Data Strategy
 
-TASK-106 owns the sample CSV dataset specification. TASK-501 later creates concrete fixture files and expected result notes after the analysis implementation exists.
+TASK-106 owns the sample CSV dataset specification and initial fixture files under `samples/`. TASK-501 later validates the fixtures against the implemented SciPy-backed Analysis Service and may lock revised expected result notes when real deterministic outputs exist.
 
 Required fixture design rules:
 
 - Every fixture has an ID, version, description, expected validation result, expected analysis result or failure reason, and tolerance policy.
 - Fixture paths are project-relative.
 - Expected numeric results are expressed with units and explicit tolerance.
+- Numeric targets created before the SciPy implementation are future acceptance targets, not already validated results.
 - Dependency versions that affect numeric results require fixture metadata updates.
 - Fixture changes require review because they define scientific acceptance criteria.
+
+Required TASK-106 fixture coverage:
+
+- Counts-format valid data.
+- Events-format valid data requiring deterministic histogram binning.
+- Unit-conversion boundary data.
+- Missing required column failure.
+- Malformed numeric row failure.
+- Sparse or poor-fit diagnostic path.
 
 ## 7. Tool-Agnostic Script Contract
 

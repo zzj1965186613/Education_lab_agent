@@ -52,7 +52,7 @@ Required test organization once backend code exists:
 - `tests/backend/unit/` for pure service behavior.
 - `tests/backend/api/` for FastAPI request/response behavior.
 - `tests/backend/integration/` for database, job, storage, and artifact boundary tests using local test doubles or approved local services.
-- `tests/fixtures/` for reusable static fixtures after TASK-106 defines fixture formats.
+- `samples/` for TASK-106 planning fixtures; future automated tests may mirror or reference them from `tests/fixtures/`.
 
 Required MVP backend coverage:
 
@@ -260,14 +260,17 @@ The deterministic analysis layer is the highest-risk MVP area. The Agent, fronte
 
 ### 6.1 Sample Fixtures
 
-TASK-106 must define fixture specifications before analysis implementation. Required fixture classes:
+TASK-106 defines fixture specifications before analysis implementation in [11_SAMPLE_DATA_AND_FIT_BASELINE.md](11_SAMPLE_DATA_AND_FIT_BASELINE.md). Sample files live under `samples/`.
 
-- Valid teaching dataset with expected lifetime range.
-- Valid noisy dataset with wider accepted tolerance.
-- Valid sparse dataset with expected warning behavior.
+Required fixture classes:
+
+- Valid counts-format teaching dataset with expected lifetime range.
+- Valid events-format teaching dataset requiring deterministic histogram binning.
+- Valid boundary dataset for explicit unit conversion.
+- Valid sparse or poor-fit dataset with expected warning or failure behavior.
 - Invalid missing-column dataset.
-- Invalid unit or malformed numeric dataset.
-- Invalid delimiter or encoding case.
+- Invalid malformed numeric dataset.
+- Invalid delimiter or encoding case when such fixtures are added.
 - Dataset that should fail fitting and produce diagnostics rather than a numeric result.
 
 Fixture metadata must include:
@@ -289,12 +292,14 @@ Numeric acceptance rules must be documented in TASK-106 before implementation:
 - Random or sampled behavior must use fixed seeds or be removed from MVP analysis.
 - Snapshot tests are insufficient for numeric correctness unless paired with explicit tolerance checks.
 - Dependency version changes that alter expected numeric output require fixture version updates and review notes.
+- Numeric targets in [11_SAMPLE_DATA_AND_FIT_BASELINE.md](11_SAMPLE_DATA_AND_FIT_BASELINE.md) are future acceptance targets until validated by the SciPy-backed Analysis Service.
 
 Failure criteria:
 
 - Any required numeric field exceeds its documented tolerance.
 - Expected failure fixtures produce successful fit artifacts.
 - Successful fixtures omit required diagnostics, units, or fit-quality metadata.
+- Analysis tests treat manually designed targets as already validated SciPy results without a recorded validation update.
 
 ### 6.3 SciPy-Only Computation Boundary
 

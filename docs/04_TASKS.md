@@ -34,7 +34,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-103 | Define Phase 1 testing framework and quality gates. | TASK-101, TASK-102. | 1 day | `docs/01_PRD.md`, `docs/02_TECH_SPEC.md`, `docs/03_ENGINEERING_PLAN.md`, `docs/04_TASKS.md`, `docs/05_ARCHITECTURE_REVIEW.md`, `docs/06_LOCAL_DEVELOPMENT.md`, NFR-012, Engineering Plan Phase 1 acceptance criteria, Architecture Review Sections 8 and 11. | Updated `docs/07_QUALITY_GATES.md`, new `docs/08_TEST_STRATEGY.md`, and clarified TASK-103 backlog entry. | Gates define backend pytest/type/lint/API contract checks, frontend TypeScript/lint/component/Playwright checks, deterministic analysis fixture/tolerance/provenance checks, and documentation traceability checks; TASK-103 remains documentation-only with no dependency installation, package manifests, lock files, source code, or test implementation. |
 | TASK-104 | Define MVP permission model and RBAC strategy. | TASK-102, TASK-103. | 1 day | FR-001, NFR-004, PRD user roles, Tech Spec API contract rules, Architecture Review Sections 6, 8, 10, and 11. | `docs/09_RBAC_PERMISSION_MATRIX.md`, Tech Spec authorization updates, and RBAC quality/test strategy updates. | MVP roles, deferred roles, reserved roles, protected resources, operations, project owner/participant boundaries, system actor boundaries, artifact download authorization, and agent/worker permission rules are documented; no auth, API, DB, UI, worker, or business logic is implemented. |
 | TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-103, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures, `docs/09_RBAC_PERMISSION_MATRIX.md`. | `docs/10_API_CONTRACTS.md` and Tech Spec API source-of-truth update. | Every MVP endpoint has auth behavior, RBAC resource/operation mapping, audit behavior, job creation behavior, primary request fields, primary response fields, typical error codes, idempotency rules where applicable, and job/artifact response conventions; no API implementation or schema code is created. |
-| TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints. | Sample dataset specification, valid/invalid CSV cases, expected result ranges, and tolerance policy. | Required columns, units, fit range assumptions, valid sparse/noisy cases, invalid cases, and expected lifetime tolerance bands are documented before analysis implementation. |
+| TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103, TASK-105. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints, API CSV upload contract. | `docs/11_SAMPLE_DATA_AND_FIT_BASELINE.md`, `samples/README.md`, and small CSV fixture files. | CSV conventions, counts/events formats, units, mapping rules, valid/boundary/invalid fixture purposes, expected output fields, manually designed future fit targets, numerical tolerance policy, and SciPy-only computation boundary are documented; no analysis implementation is created. |
 | TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | Metadata model, artifact type/status constants, storage URI contract, and validation tests. | Artifact metadata can be created, read, status-updated, and linked to source artifacts without implementing report/PPT/data-analysis business workflows. |
 | TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | Generic job model, job status transitions, idempotency key rule, and failure metadata contract. | Jobs can be created, claimed, marked succeeded/failed/canceled, and linked to output artifact IDs without implementing actual analysis or generation workers. |
 | TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend. | Frontend app shell, navigation, project workspace placeholder routes. | Frontend starts locally after dependencies are intentionally added in a later approved implementation step; placeholder routes contain no business workflow logic. |
@@ -127,6 +127,37 @@ TASK-105 acceptance criteria:
 - Download endpoints require Artifact Registry authorization before storage is resolved.
 - The Tech Spec avoids duplicate endpoint-level API definitions that could conflict with `docs/10_API_CONTRACTS.md`.
 - TASK-105 remains documentation-only with no FastAPI application, Pydantic model, database model, frontend page, worker, RAG, analysis, report, or PPT implementation.
+
+### 4.4 TASK-106 Detail
+
+TASK-106 inputs:
+
+- CSV upload, validation, and deterministic analysis requirements from `docs/01_PRD.md`.
+- Analysis Service and generated output rules from `docs/02_TECH_SPEC.md`.
+- Sample-data readiness recommendations from `docs/05_ARCHITECTURE_REVIEW.md`.
+- Local encoding and path assumptions from `docs/06_LOCAL_DEVELOPMENT.md`.
+- Deterministic analysis gates and test strategy from `docs/07_QUALITY_GATES.md` and `docs/08_TEST_STRATEGY.md`.
+- Upload and analysis job API contracts from `docs/10_API_CONTRACTS.md`.
+
+TASK-106 outputs:
+
+- `docs/11_SAMPLE_DATA_AND_FIT_BASELINE.md` defining sample data, CSV conventions, future expected outputs, and tolerance policy.
+- `samples/README.md` describing fixture purposes and expected states.
+- Small CSV fixtures under `samples/`: valid counts, valid events, unit-conversion boundary, missing-column invalid, malformed invalid, and sparse or poor-fit data.
+- Updated Tech Spec, quality gates, and test strategy references.
+
+TASK-106 acceptance criteria:
+
+- MVP CSV conventions include counts format and events format.
+- Required and optional columns are documented, including `time_us`, `count`, and `event_time_us`.
+- Unit conventions define microseconds as canonical and document explicit nanosecond or millisecond conversion behavior.
+- Encoding, delimiter, file-size, row-count, and column mapping rules are documented.
+- Valid, boundary, invalid, malformed, and sparse or poor-fit fixtures are created and described.
+- The fitting model is documented with and without optional constant background.
+- Expected output fields include histogram, fit parameters, covariance, uncertainty, confidence interval, residuals, chi-square, reduced chi-square, and diagnostic codes.
+- Numeric tolerances are documented as future acceptance targets or manually designed baselines, not already validated SciPy results.
+- The document clearly states that authoritative values must only be generated by the deterministic SciPy Analysis Service.
+- TASK-106 remains documentation and sample-data only with no SciPy code, API, database, UI, worker, RAG, report, or PPT implementation.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
 

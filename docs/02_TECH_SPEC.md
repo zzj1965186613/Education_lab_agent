@@ -437,6 +437,8 @@ The following are not MVP requirements:
 
 ## 11. Data Analysis Module Design
 
+The sample CSV format conventions, fixture manifest, future acceptance targets, and tolerance policy are defined in [11_SAMPLE_DATA_AND_FIT_BASELINE.md](11_SAMPLE_DATA_AND_FIT_BASELINE.md). That document is the TASK-106 source of truth for sample data and expected analysis baselines. This Tech Spec defines module responsibilities and computation boundaries.
+
 ### 11.1 CSV Workflow
 
 1. Validate file type and size.
@@ -477,6 +479,7 @@ Published numerical outputs include, at minimum:
 - Fit range.
 - Dataset row counts used for analysis.
 - Fit-quality flags and deterministic diagnostic codes.
+- Sample fixture IDs and tolerance policy reference from [11_SAMPLE_DATA_AND_FIT_BASELINE.md](11_SAMPLE_DATA_AND_FIT_BASELINE.md), when the result is produced for baseline validation.
 
 ### 11.3 Muon Lifetime Fitting
 
@@ -484,6 +487,8 @@ MVP fitting model:
 
 - Counts over time are modeled as an exponential decay with optional background.
 - Fit outputs include amplitude, lifetime, background term when enabled, covariance matrix, parameter uncertainties, confidence interval, residuals, chi-square, reduced chi-square, and fit-quality notes.
+- Counts-format data may be fitted after validation and unit normalization.
+- Events-format data must be deterministically binned into counts before fitting.
 
 The Analysis Service must perform numerical fitting with SciPy. The agent layer may explain results but must not invent, compute, round, or alter computed values.
 
