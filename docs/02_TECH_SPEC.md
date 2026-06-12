@@ -300,11 +300,11 @@ No service should pass object storage URIs directly between modules as the prima
 | dataset_id | No | Dataset source, when applicable. |
 | job_id | No | Job that produced the artifact, when applicable. |
 | created_by | Yes | User or system actor that created the artifact. |
-| storage_uri | Required for file artifacts | Object storage key or URI. Must not be a local absolute filesystem path. |
+| storage_uri | Required for file artifacts | Relative object storage key. Must not be a local absolute filesystem path, drive-letter path, UNC path, leading-slash path, or contain `..`. |
 | content_type | Yes | MIME type or structured content type. |
 | filename | Yes for downloads | User-facing filename. |
 | byte_size | Yes for file artifacts | File size in bytes. |
-| checksum_sha256 | Yes for persisted files | SHA-256 checksum for integrity checks. |
+| checksum_sha256 | Yes for persisted files | SHA-256 checksum for integrity checks. Pending JSON artifacts may omit this until their payload is materialized. |
 | schema_version | Yes for JSON artifacts | Version of the output schema. |
 | template_version | No | Template version for report and PPT artifacts. |
 | source_artifact_ids_json | No | Source artifact IDs used to produce this artifact. |
@@ -320,6 +320,8 @@ No service should pass object storage URIs directly between modules as the prima
 - Re-generated outputs should create new artifacts and mark old artifacts `superseded` rather than overwrite stored files.
 - Failed export attempts should create or update a failed artifact record with diagnostic metadata when a partial output exists.
 - Download authorization must be checked against Artifact Registry metadata, experiment ownership or project participation, and role permissions from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md) before resolving the storage URI.
+- The initial thin registry foundation uses a repository protocol plus in-memory repository for tests only; PostgreSQL persistence and object storage integration remain later tasks.
+- MVP registry transitions are conservative: `pending` to `available`, `pending` to `failed`, and `available` to `superseded`. A failed artifact must not be marked available; create a new artifact instead.
 
 ### 8.4 Artifact Retention for MVP
 

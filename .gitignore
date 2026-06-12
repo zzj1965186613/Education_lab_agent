@@ -33,6 +33,8 @@ coverage/
 
 # Generated artifacts and temporary output
 artifacts/
+!backend/app/artifacts/
+!backend/app/artifacts/*.py
 generated/
 storage/
 tmp/
