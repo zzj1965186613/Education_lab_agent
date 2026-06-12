@@ -49,6 +49,7 @@ Backend MVP tests:
 - System actor checks proving agents and workers execute only authorized jobs within job scope.
 - Project workspace CRUD behavior for the MVP experiment workflow.
 - API schema validation from TASK-105.
+- API contract tests for every endpoint in `docs/10_API_CONTRACTS.md`, including request schema, response schema, error schema, HTTP status, idempotency, pagination, upload, download, job polling, audit expectation, and RBAC mapping behavior.
 - Artifact Registry behavior from TASK-107.
 - Job System lifecycle behavior from TASK-108.
 - Object storage abstraction behavior from TASK-112.
@@ -83,6 +84,18 @@ Documentation MVP checks:
 - Phase 1 task prerequisites remain ordered so RBAC, API schemas, sample data, Artifact Registry, and Job System definitions precede implementation.
 - Documentation references future tools as planned until the corresponding workspace and manifest exist.
 - RBAC matrix decisions remain aligned with Tech Spec authorization rules, API schema requirements, quality gates, and future test expectations.
+- API contracts remain aligned with Tech Spec module boundaries, RBAC mappings, Artifact Registry rules, Job System rules, and generated output schemas.
+
+API contract MVP tests:
+
+- Every route implemented in the backend has a matching entry in `docs/10_API_CONTRACTS.md`.
+- Every documented endpoint has at least one success contract test and at least one relevant error contract test.
+- Common error responses include `error_code`, `user_message`, `developer_message`, `request_id`, and `details`.
+- Paginated endpoints return the documented pagination metadata.
+- Idempotent endpoints enforce `Idempotency-Key` behavior for replay and conflict cases.
+- Upload endpoints validate media type, extension, size, and metadata errors.
+- Download endpoints do not resolve storage before authorization succeeds.
+- Job polling endpoints expose only documented states: `queued`, `running`, `succeeded`, `failed`, and `canceled`.
 
 ## 5. Deferred Test Coverage
 

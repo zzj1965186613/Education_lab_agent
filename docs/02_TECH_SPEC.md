@@ -207,40 +207,35 @@ Artifact type:
 
 ## 6. API Design
 
-### 6.1 External HTTP API
+### 6.1 API Contract Source of Truth
 
-| Method | Endpoint | Purpose | Primary Inputs | Primary Outputs |
-| --- | --- | --- | --- | --- |
-| POST | /auth/login | Authenticate a user. | Credentials or SSO token. | Session or access token. |
-| GET | /users/me | Get current user profile. | Auth token. | User profile and role. |
-| POST | /experiments | Create experiment project. | Title, experiment type, prompt. | Experiment record. |
-| GET | /experiments | List accessible experiments. | Filters, pagination. | Experiment summaries. |
-| GET | /experiments/{id} | Get experiment detail. | Experiment ID. | Experiment package state. |
-| POST | /experiments/{id}/generate-design | Generate experiment design content. | Experiment ID, prompt options. | Generation job or updated experiment. |
-| POST | /experiments/{id}/datasets | Upload dataset. | CSV file, optional mapping hints. | Dataset record and validation status. |
-| GET | /datasets/{id} | Get dataset metadata and validation result. | Dataset ID. | Dataset metadata. |
-| POST | /datasets/{id}/analyze | Start analysis job. | Dataset ID, fit range, model options. | Analysis job record. |
-| GET | /analysis-jobs/{id} | Poll analysis job. | Job ID. | Job status and result metadata. |
-| GET | /jobs/{id} | Poll generic job status. | Job ID. | Job state, progress metadata, output artifact IDs, error metadata. |
-| POST | /jobs/{id}/cancel | Cancel a queued or running job when cancellation is supported. | Job ID. | Updated job state. |
-| POST | /experiments/{id}/generate-report | Generate report artifact. | Experiment ID, dataset ID, template ID. | Report job or report record. |
-| POST | /experiments/{id}/generate-ppt | Generate PPT artifact. | Experiment ID, dataset ID, template ID. | PPT job or report record. |
-| GET | /reports/{id} | Get report metadata and content state. | Report ID. | Report metadata. |
-| GET | /reports/{id}/download | Download generated artifact. | Report ID, format. | File response or signed URL. |
-| GET | /artifacts/{id} | Get artifact metadata. | Artifact ID. | Artifact registry record without file bytes. |
-| GET | /artifacts/{id}/download | Download artifact bytes. | Artifact ID. | Authorized file response or signed URL. |
-| GET | /experiments/{id}/artifacts | List artifacts for an experiment. | Experiment ID, filters. | Artifact summaries. |
-| GET | /knowledge/search | Search knowledge base. | Query, experiment type, filters. | Matching knowledge chunks and metadata. |
+[10_API_CONTRACTS.md](10_API_CONTRACTS.md) is the authoritative source for MVP HTTP API contracts.
 
-### 6.2 API Contract Rules
+That document owns:
 
-- API schemas should use explicit request and response models.
-- Every protected endpoint must define auth requirement, role requirement, project relationship requirement, and resource operation name from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md).
-- Long-running analysis and generation should return job records instead of blocking HTTP requests.
-- File downloads should be authorized and time-bound when signed URLs are used.
-- Error responses should include stable error codes, user-readable messages, and developer diagnostics where safe.
-- All endpoints that mutate project state should create audit log entries.
-- Endpoints that generate files or structured outputs must return artifact IDs through the job output metadata.
+- `/api/v1` endpoint paths.
+- Request and response schemas.
+- Common response envelope and pagination format.
+- Common error response schema and stable error codes.
+- HTTP status code usage.
+- Idempotency key rules.
+- Multipart CSV upload conventions.
+- Artifact download behavior.
+- Job polling response schema.
+- Endpoint RBAC mappings from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md).
+- Per-endpoint authentication, audit logging, job creation, and typical error behavior.
+
+This Tech Spec defines system architecture and module responsibilities only. It must not duplicate endpoint-level field definitions that belong in the API contracts document.
+
+### 6.2 API Design Rules
+
+- API schemas should use explicit request and response models derived from [10_API_CONTRACTS.md](10_API_CONTRACTS.md).
+- Every protected endpoint must enforce the auth requirement, project relationship requirement, RBAC resource, and RBAC operation defined in the API contracts.
+- Long-running analysis and generation return job records instead of blocking HTTP requests.
+- File downloads are authorized through Artifact Registry metadata before storage is resolved.
+- Error responses use the common error contract from [10_API_CONTRACTS.md](10_API_CONTRACTS.md).
+- Endpoints that mutate project state create audit or operational event records according to the endpoint contract.
+- Endpoints that generate files or structured outputs return artifact IDs through job output metadata.
 - APIs must never expose raw object storage credentials or machine-local filesystem paths.
 
 ### 6.3 Authorization Contract Rules

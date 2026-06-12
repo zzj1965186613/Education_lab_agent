@@ -24,7 +24,7 @@ TASK-103 is documentation-only. It does not install test tools, create package m
 | GATE-BE-01 | Backend tests | Backend package and test dependencies are intentionally added | pytest fails, tests require undeclared external services, or core service behavior lacks coverage. |
 | GATE-BE-02 | Backend typing | Backend Python package exists | mypy or equivalent type checking reports unapproved errors in application modules. |
 | GATE-BE-03 | Backend linting | Backend lint configuration exists | ruff or equivalent linting reports unapproved errors. |
-| GATE-BE-04 | API contracts | TASK-105 schemas exist and backend routes are implemented | Route behavior, OpenAPI output, examples, auth rules, or error shape diverge from the approved schema. |
+| GATE-BE-04 | API contracts | TASK-105 schemas exist and backend routes are implemented | Route behavior, OpenAPI output, request/response schemas, auth rules, RBAC mappings, error shape, idempotency, pagination, upload, download, or job response behavior diverges from [10_API_CONTRACTS.md](10_API_CONTRACTS.md). |
 | GATE-RBAC-01 | MVP RBAC policy | TASK-104 is complete and permission-related implementation begins | Endpoint, worker, artifact, or UI behavior diverges from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md). |
 | GATE-FE-01 | Frontend type checks | Frontend package exists | TypeScript type checking fails. |
 | GATE-FE-02 | Frontend linting | Frontend lint configuration exists | Linting reports unapproved errors. |
@@ -114,7 +114,7 @@ Failure criteria:
 
 ### 4.4 API Contract Validation
 
-API contract validation depends on TASK-105. No API implementation should begin until MVP request/response schemas are documented.
+API contract validation depends on TASK-105. No API implementation should begin until [10_API_CONTRACTS.md](10_API_CONTRACTS.md) documents MVP request/response schemas.
 
 Required contract checks once routes exist:
 
@@ -123,12 +123,18 @@ Required contract checks once routes exist:
 - Example payloads in the schema document are valid against the implemented schema.
 - API tests cover success, validation failure, unauthorized, forbidden, not found, and job/artifact state conflict paths where applicable.
 - Long-running operations return job IDs and never return unregistered generated files.
+- List endpoints follow the documented pagination envelope.
+- State-changing create, upload, generate, analyze, and export endpoints enforce documented idempotency behavior.
+- Multipart upload endpoints enforce documented file type, size, metadata, and media-type errors.
+- Download endpoints follow documented Artifact Registry authorization and file or signed URL response behavior.
+- Job polling endpoints expose only the documented states and fields.
 
 Failure criteria:
 
 - An implemented endpoint has no documented schema.
 - A documented schema cannot be validated against implemented responses.
 - Auth or RBAC behavior differs from TASK-104.
+- Endpoint behavior differs from [10_API_CONTRACTS.md](10_API_CONTRACTS.md).
 - Error responses leak stack traces, local paths, secrets, or implementation-only diagnostics.
 
 ### 4.5 MVP RBAC Policy Gate
@@ -356,6 +362,7 @@ Required checks:
 - [02_TECH_SPEC.md](02_TECH_SPEC.md) remains the technical source of truth for Artifact Registry, Job System, deterministic computation, generated output schemas, and renderer decisions.
 - [03_ENGINEERING_PLAN.md](03_ENGINEERING_PLAN.md) remains aligned with the narrowed Phase 1 sequence recommended by the Architecture Review.
 - [04_TASKS.md](04_TASKS.md) contains explicit prerequisites, inputs, outputs, and acceptance criteria for Phase 1 tasks.
+- [10_API_CONTRACTS.md](10_API_CONTRACTS.md) remains the source of truth for endpoint-level request, response, error, idempotency, upload, download, job, audit, and RBAC behavior after TASK-105.
 - [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md) remains the source of truth for MVP permission decisions after TASK-104.
 - [05_ARCHITECTURE_REVIEW.md](05_ARCHITECTURE_REVIEW.md) remains reflected in Phase 1 priorities: test strategy, RBAC, API schemas, sample data, Artifact Registry, and Job System before feature work.
 - [06_LOCAL_DEVELOPMENT.md](06_LOCAL_DEVELOPMENT.md) remains aligned with no-install and Windows path assumptions.
@@ -365,7 +372,7 @@ Manual validation commands allowed during documentation tasks:
 
 ```powershell
 rg -n "TO[D]O|TB[D]|FIX[M]E" docs
-rg -n "TASK-103|TASK-104|pytest|mypy|ruff|Playwright|SciPy|RBAC|artifact provenance|traceability" docs
+rg -n "TASK-103|TASK-104|TASK-105|pytest|mypy|ruff|Playwright|SciPy|RBAC|API contract|artifact provenance|traceability" docs
 git status --short
 ```
 

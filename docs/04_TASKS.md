@@ -33,7 +33,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-102 | Define local development profile and environment assumptions. | TASK-101. | 1 day | NFR-005, Tech Spec deployment shape, Architecture Review Section 8. | `docs/06_LOCAL_DEVELOPMENT.md`, preliminary `docs/07_QUALITY_GATES.md`, and scaffold placeholder files. | Development profile uses relative paths; Windows paths with spaces are explicitly covered; no secrets or machine-specific absolute paths are required; placeholders are structural only and no app logic is introduced. |
 | TASK-103 | Define Phase 1 testing framework and quality gates. | TASK-101, TASK-102. | 1 day | `docs/01_PRD.md`, `docs/02_TECH_SPEC.md`, `docs/03_ENGINEERING_PLAN.md`, `docs/04_TASKS.md`, `docs/05_ARCHITECTURE_REVIEW.md`, `docs/06_LOCAL_DEVELOPMENT.md`, NFR-012, Engineering Plan Phase 1 acceptance criteria, Architecture Review Sections 8 and 11. | Updated `docs/07_QUALITY_GATES.md`, new `docs/08_TEST_STRATEGY.md`, and clarified TASK-103 backlog entry. | Gates define backend pytest/type/lint/API contract checks, frontend TypeScript/lint/component/Playwright checks, deterministic analysis fixture/tolerance/provenance checks, and documentation traceability checks; TASK-103 remains documentation-only with no dependency installation, package manifests, lock files, source code, or test implementation. |
 | TASK-104 | Define MVP permission model and RBAC strategy. | TASK-102, TASK-103. | 1 day | FR-001, NFR-004, PRD user roles, Tech Spec API contract rules, Architecture Review Sections 6, 8, 10, and 11. | `docs/09_RBAC_PERMISSION_MATRIX.md`, Tech Spec authorization updates, and RBAC quality/test strategy updates. | MVP roles, deferred roles, reserved roles, protected resources, operations, project owner/participant boundaries, system actor boundaries, artifact download authorization, and agent/worker permission rules are documented; no auth, API, DB, UI, worker, or business logic is implemented. |
-| TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures. | MVP API schema document covering auth, experiments, datasets, jobs, artifacts, analysis, reports, PPT generation, and knowledge search. | Every MVP endpoint has request body, response body, error shape, auth requirement, job/artifact ID behavior, and at least one example payload. |
+| TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-103, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures, `docs/09_RBAC_PERMISSION_MATRIX.md`. | `docs/10_API_CONTRACTS.md` and Tech Spec API source-of-truth update. | Every MVP endpoint has auth behavior, RBAC resource/operation mapping, audit behavior, job creation behavior, primary request fields, primary response fields, typical error codes, idempotency rules where applicable, and job/artifact response conventions; no API implementation or schema code is created. |
 | TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints. | Sample dataset specification, valid/invalid CSV cases, expected result ranges, and tolerance policy. | Required columns, units, fit range assumptions, valid sparse/noisy cases, invalid cases, and expected lifetime tolerance bands are documented before analysis implementation. |
 | TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | Metadata model, artifact type/status constants, storage URI contract, and validation tests. | Artifact metadata can be created, read, status-updated, and linked to source artifacts without implementing report/PPT/data-analysis business workflows. |
 | TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | Generic job model, job status transitions, idempotency key rule, and failure metadata contract. | Jobs can be created, claimed, marked succeeded/failed/canceled, and linked to output artifact IDs without implementing actual analysis or generation workers. |
@@ -97,6 +97,36 @@ TASK-104 acceptance criteria:
 - Download authorization is tied to Artifact Registry metadata plus project access rights before storage is resolved.
 - Agents and workers are prohibited from bypassing permission boundaries and may only execute authorized jobs.
 - TASK-104 remains documentation-only with no authentication, database, API, UI, worker, RAG, analysis, report, or PPT implementation.
+
+### 4.3 TASK-105 Detail
+
+TASK-105 inputs:
+
+- Product requirements from `docs/01_PRD.md`.
+- System architecture, data model, job, artifact, generated output, and authorization rules from `docs/02_TECH_SPEC.md`.
+- Phase sequencing from `docs/03_ENGINEERING_PLAN.md`.
+- API drift and implementation-readiness concerns from `docs/05_ARCHITECTURE_REVIEW.md`.
+- Local development constraints from `docs/06_LOCAL_DEVELOPMENT.md`.
+- Quality and test expectations from `docs/07_QUALITY_GATES.md` and `docs/08_TEST_STRATEGY.md`.
+- RBAC resource and operation rules from `docs/09_RBAC_PERMISSION_MATRIX.md`.
+
+TASK-105 outputs:
+
+- `docs/10_API_CONTRACTS.md` defining MVP API conventions and endpoint contracts.
+- Updated `docs/02_TECH_SPEC.md` API section identifying `docs/10_API_CONTRACTS.md` as the authoritative API contract source.
+- Updated `docs/04_TASKS.md` TASK-105 deliverables and acceptance criteria.
+- Updated `docs/07_QUALITY_GATES.md` and `docs/08_TEST_STRATEGY.md` with future API contract validation expectations where needed.
+
+TASK-105 acceptance criteria:
+
+- API versioning, ID prefix rules, response envelope, pagination format, common error response schema, HTTP status usage, idempotency, multipart upload rules, artifact download behavior, and job polling schema are documented.
+- All TASK-105 MVP endpoints are documented: auth, user profile, experiments, design generation, dataset upload and read, analysis jobs, generic jobs, cancellation, report generation and download, PPT generation, artifact metadata and download, experiment artifacts, and knowledge search.
+- Every endpoint explicitly lists authentication, RBAC resource and operation, audit behavior, job creation behavior, primary request fields, primary response fields, and typical error codes.
+- Generate, analyze, export, upload, and create endpoints define idempotency requirements.
+- List endpoints define pagination behavior.
+- Download endpoints require Artifact Registry authorization before storage is resolved.
+- The Tech Spec avoids duplicate endpoint-level API definitions that could conflict with `docs/10_API_CONTRACTS.md`.
+- TASK-105 remains documentation-only with no FastAPI application, Pydantic model, database model, frontend page, worker, RAG, analysis, report, or PPT implementation.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
 
