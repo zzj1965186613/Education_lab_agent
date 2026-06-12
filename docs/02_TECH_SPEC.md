@@ -390,9 +390,12 @@ The MVP must not introduce a distributed queue unless required by later scale te
 - Workers execute in a system actor context scoped to the authorized job, requester, experiment, and input artifacts.
 - MVP supports a single worker process or a small configurable worker pool on one machine.
 - Failed jobs must include `error_type`, `error_code`, `user_message`, `developer_message`, and source artifact IDs when relevant.
-- Jobs must be idempotent where practical. Repeated API requests with the same idempotency key should return the existing job.
+- Jobs must be idempotent where practical. Repeated API requests with the same idempotency scope should return the existing job. The MVP scope includes `job_type`, `experiment_id`, `dataset_id`, `requested_by`, and `idempotency_key`.
 - Jobs may produce multiple artifacts, but every final output must be registered before the job is marked `succeeded`.
 - Agents can request jobs and inspect job outputs, but they cannot bypass the job system or RBAC policy for long-running computation, export, artifact access, or download.
+- The initial thin job foundation uses a repository protocol plus in-memory repository for tests only; PostgreSQL persistence, API routes, worker loops, and execution logic remain later tasks.
+- MVP job transitions are conservative: `queued` to `running`, `queued` to `canceled`, `running` to `succeeded`, `running` to `failed`, and `running` to `canceled`. Terminal states `succeeded`, `failed`, and `canceled` must not transition further.
+- Claiming a queued job sets `running`, records `started_at`, increments `attempt_count`, and must not claim jobs that have already reached `max_attempts`.
 
 ### 9.6 Deferred Job Features
 

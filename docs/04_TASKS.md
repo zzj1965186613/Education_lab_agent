@@ -36,7 +36,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-103, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures, `docs/09_RBAC_PERMISSION_MATRIX.md`. | `docs/10_API_CONTRACTS.md` and Tech Spec API source-of-truth update. | Every MVP endpoint has auth behavior, RBAC resource/operation mapping, audit behavior, job creation behavior, primary request fields, primary response fields, typical error codes, idempotency rules where applicable, and job/artifact response conventions; no API implementation or schema code is created. |
 | TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103, TASK-105. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints, API CSV upload contract. | `docs/11_SAMPLE_DATA_AND_FIT_BASELINE.md`, `samples/README.md`, and small CSV fixture files. | CSV conventions, counts/events formats, units, mapping rules, valid/boundary/invalid fixture purposes, expected output fields, manually designed future fit targets, numerical tolerance policy, and SciPy-only computation boundary are documented; no analysis implementation is created. |
 | TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | `backend/app/artifacts/` domain package, metadata model, artifact type/status constants, repository protocol, in-memory repository, service transitions, and validation tests. | Artifact metadata can be created, read, status-updated, listed by experiment, and linked to source artifacts using stdlib-only tests, without implementing API, database, object storage, RBAC, report/PPT, or data-analysis workflows. |
-| TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | Generic job model, job status transitions, idempotency key rule, and failure metadata contract. | Jobs can be created, claimed, marked succeeded/failed/canceled, and linked to output artifact IDs without implementing actual analysis or generation workers. |
+| TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | `backend/app/jobs/` domain package, generic job model, job status constants, repository protocol, in-memory repository, idempotency scope rule, service transitions, and failure metadata tests. | Jobs can be created, idempotently replayed, claimed, marked succeeded/failed/canceled, listed by experiment, and linked to output artifact ID strings without implementing databases, APIs, worker loops, analysis, report, PPT, or generation execution. |
 | TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend. | Frontend app shell, navigation, project workspace placeholder routes. | Frontend starts locally after dependencies are intentionally added in a later approved implementation step; placeholder routes contain no business workflow logic. |
 | TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API. | Backend app shell, health endpoint, API versioning pattern. | Backend starts locally after dependencies are intentionally added in a later approved implementation step; health and version routes contain no business workflow logic. |
 | TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model. | Migration files and database models for core entities. | Schema includes users, experiments, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and minimal audit/event records. |
@@ -187,6 +187,38 @@ TASK-107 acceptance criteria:
 - Pending JSON artifacts may omit `checksum_sha256` until materialized; available artifacts must carry valid integrity metadata.
 - The repository abstraction remains storage-independent, with the in-memory implementation used only for tests and early service validation.
 - Service transitions allow only `pending` to `available`, `pending` to `failed`, and `available` to `superseded`; failed artifacts cannot be marked available.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 4.6 TASK-108 Detail
+
+TASK-108 inputs:
+
+- Job System record, lifecycle, idempotency, and execution boundary rules from `docs/02_TECH_SPEC.md`.
+- Job polling, status, idempotency, and error-contract conventions from `docs/10_API_CONTRACTS.md`.
+- Artifact Registry foundation from TASK-107, without coupling job execution to artifact metadata resolution.
+
+TASK-108 outputs:
+
+- `backend/app/jobs/__init__.py` package marker and exports.
+- `backend/app/jobs/types.py` defining `JobType` and `JobStatus` values from the Tech Spec.
+- `backend/app/jobs/models.py` defining `JobRecord`, `JobError`, and validation rules.
+- `backend/app/jobs/repository.py` defining `JobRepository` and `InMemoryJobRepository`.
+- `backend/app/jobs/service.py` defining `JobService` lifecycle and idempotency operations.
+- `backend/tests/test_job_system.py` with stdlib unit tests.
+- Small Tech Spec alignment notes for idempotency scope, repository boundary, transition constraints, and claim behavior if needed.
+
+TASK-108 acceptance criteria:
+
+- The implementation uses only the Python standard library and introduces no package manifest, dependency install, FastAPI app, database schema, SQLAlchemy model, storage client, auth, worker loop, RAG, analysis, report, PPT, or UI logic.
+- Job types include `generate_design`, `validate_dataset`, `analyze_dataset`, `generate_report`, `export_report_pdf`, and `generate_ppt`.
+- Job statuses include `queued`, `running`, `succeeded`, `failed`, and `canceled`.
+- `JobRecord` includes `id`, `job_type`, `status`, `experiment_id`, `dataset_id`, `requested_by`, `input_json`, `output_artifact_ids`, `error`, `idempotency_key`, `attempt_count`, `max_attempts`, `created_at`, `started_at`, `completed_at`, and `canceled_at`.
+- `JobError` includes `error_type`, stable `error_code`, `user_message`, `developer_message`, `source_artifact_ids`, and `metadata`.
+- Repeated `create_job` calls with the same idempotency scope return the existing job instead of creating a duplicate. The scope includes `job_type`, `experiment_id`, `dataset_id`, `requested_by`, and `idempotency_key`.
+- `claim_next_queued` only claims queued jobs, sets `running`, records `started_at`, increments `attempt_count`, and refuses jobs that have reached `max_attempts`.
+- Service transitions allow only `queued` to `running`, `queued` to `canceled`, `running` to `succeeded`, `running` to `failed`, and `running` to `canceled`; terminal states are immutable.
+- `mark_succeeded` requires output artifact IDs as a list of strings and stores them as metadata only.
+- `mark_failed` requires structured error metadata with at least a stable `error_code` and `user_message`.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
