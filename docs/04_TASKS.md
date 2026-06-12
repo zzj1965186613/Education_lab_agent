@@ -31,7 +31,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | --- | --- | --- | --- | --- | --- | --- |
 | TASK-101 | Create minimal project directory scaffold only. | TASK-003, TASK-006. | 0.5 day | NFR-005, NFR-012, Engineering Plan Phase 0 acceptance criteria. | Empty directories: `frontend/`, `backend/`, `knowledge/`, `templates/reports/`, `templates/ppt/`, `tests/`. | The exact requested directories exist; no source code, package manifests, config files, sample data, or business logic are created; Git is not initialized. |
 | TASK-102 | Define local development profile and environment assumptions. | TASK-101. | 1 day | NFR-005, Tech Spec deployment shape, Architecture Review Section 8. | `docs/06_LOCAL_DEVELOPMENT.md`, preliminary `docs/07_QUALITY_GATES.md`, and scaffold placeholder files. | Development profile uses relative paths; Windows paths with spaces are explicitly covered; no secrets or machine-specific absolute paths are required; placeholders are structural only and no app logic is introduced. |
-| TASK-103 | Define Phase 1 testing framework and quality gates. | TASK-101, TASK-102. | 1 day | NFR-012, Engineering Plan Phase 1 acceptance criteria, Architecture Review Sections 8 and 11. | Test strategy, quality gate checklist, naming conventions, and minimum validation expectations. | Gates cover docs validation, schema validation, scaffold integrity, backend tests, frontend tests, deterministic analysis fixtures, and export fixture checks before feature work proceeds. |
+| TASK-103 | Define Phase 1 testing framework and quality gates. | TASK-101, TASK-102. | 1 day | `docs/01_PRD.md`, `docs/02_TECH_SPEC.md`, `docs/03_ENGINEERING_PLAN.md`, `docs/04_TASKS.md`, `docs/05_ARCHITECTURE_REVIEW.md`, `docs/06_LOCAL_DEVELOPMENT.md`, NFR-012, Engineering Plan Phase 1 acceptance criteria, Architecture Review Sections 8 and 11. | Updated `docs/07_QUALITY_GATES.md`, new `docs/08_TEST_STRATEGY.md`, and clarified TASK-103 backlog entry. | Gates define backend pytest/type/lint/API contract checks, frontend TypeScript/lint/component/Playwright checks, deterministic analysis fixture/tolerance/provenance checks, and documentation traceability checks; TASK-103 remains documentation-only with no dependency installation, package manifests, lock files, source code, or test implementation. |
 | TASK-104 | Define MVP permission model and RBAC strategy. | TASK-102. | 1 day | FR-001, NFR-004, PRD user roles, Tech Spec API contract rules. | MVP role-permission matrix for instructor, teaching assistant, student/read-only, and admin/operator boundaries. | Protected resources, allowed actions, denied actions, and endpoint-level access expectations are documented; SSO and multi-tenant policy remain out of MVP. |
 | TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures. | MVP API schema document covering auth, experiments, datasets, jobs, artifacts, analysis, reports, PPT generation, and knowledge search. | Every MVP endpoint has request body, response body, error shape, auth requirement, job/artifact ID behavior, and at least one example payload. |
 | TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints. | Sample dataset specification, valid/invalid CSV cases, expected result ranges, and tolerance policy. | Required columns, units, fit range assumptions, valid sparse/noisy cases, invalid cases, and expected lifetime tolerance bands are documented before analysis implementation. |
@@ -43,6 +43,31 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | Storage service, object key rules, local storage profile. | Raw upload, cleaned data, chart, report, PPT, and diagnostics object classes can be represented through artifact registry metadata. |
 | TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix. | Auth endpoints, user model integration, role checks. | Users can authenticate and access only permitted project resources according to the MVP permission matrix. |
 | TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control. | Append-only event records for upload, generation request, download, and permission-sensitive actions. | MVP event logging exists for troubleshooting and traceability; searchable admin audit reporting remains deferred to Phase 4. |
+
+### 4.1 TASK-103 Detail
+
+TASK-103 inputs:
+
+- Product scope and MVP boundaries from `docs/01_PRD.md`.
+- Technical constraints from `docs/02_TECH_SPEC.md`, especially Agent computation boundary, Artifact Registry, Job System, deterministic analysis, renderer decisions, and generated output schemas.
+- Phase sequencing from `docs/03_ENGINEERING_PLAN.md`.
+- Existing task dependencies from this backlog.
+- Architecture Review recommendations to add test strategy, acceptance criteria, RBAC, API schemas, sample data, and artifact/job foundations before feature work.
+- Local Windows and no-install assumptions from `docs/06_LOCAL_DEVELOPMENT.md`.
+
+TASK-103 outputs:
+
+- `docs/07_QUALITY_GATES.md` updated from preliminary preparation gates to explicit Phase 1 pass/fail gates.
+- `docs/08_TEST_STRATEGY.md` created to define tool introduction timing, MVP-required tests, deferred tests, and documentation-only scope.
+- This TASK-103 backlog entry updated with explicit inputs, outputs, and acceptance criteria.
+
+TASK-103 acceptance criteria:
+
+- Backend strategy covers pytest, type checking, linting, and API contract validation.
+- Frontend strategy covers TypeScript checking, linting, component/workflow testing, and Playwright smoke testing.
+- Deterministic analysis strategy covers sample fixtures, numeric tolerance rules, the SciPy-only computation boundary, and artifact provenance testing.
+- Documentation strategy covers PRD, Tech Spec, Engineering Plan, Tasks, Architecture Review, Local Development, Quality Gates, and Test Strategy traceability.
+- The documents clearly state that TASK-103 does not install dependencies, create package manifests, create lock files, implement tests, or add application logic.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
 
