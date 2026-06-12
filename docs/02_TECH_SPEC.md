@@ -2,7 +2,7 @@
 
 ## 1. Document Purpose
 
-This technical specification defines how Educational Lab Agent should be built to satisfy the requirements in [01_PRD.md](01_PRD.md). It covers architecture, agent design, technology choices, data model, APIs, storage, artifact registry, job system, RAG, deterministic data analysis, report generation, PPT generation, and generated output schemas.
+This technical specification defines how Educational Lab Agent should be built to satisfy the requirements in [01_PRD.md](01_PRD.md). It covers architecture, agent design, technology choices, data model, APIs, MVP authorization, storage, artifact registry, job system, RAG, deterministic data analysis, report generation, PPT generation, and generated output schemas.
 
 This document does not define product priority, delivery schedule, or task execution. Those belong in [01_PRD.md](01_PRD.md), [03_ENGINEERING_PLAN.md](03_ENGINEERING_PLAN.md), and [04_TASKS.md](04_TASKS.md).
 
@@ -14,6 +14,7 @@ This document does not define product priority, delivery schedule, or task execu
 | --- | --- | --- |
 | Web Frontend | User workspace, project creation, uploads, analysis review, report preview, PPT generation UI. | FR-001, FR-016 |
 | Backend API | Typed service boundary for users, projects, datasets, analysis jobs, generated artifacts, and downloads. | FR-001, FR-006, FR-009, FR-016 |
+| Authorization Policy | Enforces MVP role, project relationship, artifact download, and system actor boundaries defined in [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md). | FR-001, NFR-004 |
 | Agent Orchestrator | Coordinates experiment design, data analysis, report generation, and PPT generation agents. | FR-002, FR-004, FR-012, FR-014 |
 | RAG Service | Indexes and retrieves approved knowledge base content with metadata and citations. | FR-003, FR-005 |
 | Analysis Service | Validates CSV files, cleans data, builds histograms, fits models, and computes uncertainty. | FR-007, FR-008, FR-009, FR-010, FR-011 |
@@ -26,18 +27,20 @@ This document does not define product priority, delivery schedule, or task execu
 
 ### 2.2 Runtime Flow
 
-1. User creates an experiment project.
-2. Backend persists the project and creates a `generate_design` job.
-3. RAG service retrieves approved knowledge sections for the selected experiment type.
-4. Experiment Design Agent generates structured design content with references and writes an artifact registry record for the design JSON.
-5. User uploads a CSV dataset.
-6. Backend stores the raw file, creates a raw dataset artifact, validates the CSV through the deterministic Analysis Service, creates validation and cleaned dataset artifacts, and creates an `analyze_dataset` job when validation passes.
-7. Analysis Service is the only component allowed to compute histogram, fit parameters, residuals, confidence intervals, chi-square metrics, and uncertainty values.
-8. Data Analysis Agent may call analysis tools and explain returned results, but it must not calculate or alter numeric results.
-9. Report Generation Agent creates structured report content and calls the Report Service to render DOCX/PDF artifacts.
-10. PPT Generation Agent creates a structured slide model and calls the PPT Service to render PPTX artifacts.
-11. Artifact Registry records every generated file or structured output and exposes artifact metadata for project views and downloads.
-12. Frontend displays project state, job status, generated artifacts, and downloads.
+1. User authenticates with an MVP-enabled role.
+2. Backend verifies role permission and project relationship before creating, reading, mutating, downloading, or enqueueing work.
+3. User creates an experiment project.
+4. Backend persists the project and creates a `generate_design` job only after authorization succeeds.
+5. RAG service retrieves approved knowledge sections for the selected experiment type.
+6. Experiment Design Agent generates structured design content with references and writes an artifact registry record for the design JSON.
+7. User uploads a CSV dataset.
+8. Backend stores the raw file, creates a raw dataset artifact, validates the CSV through the deterministic Analysis Service, creates validation and cleaned dataset artifacts, and creates an `analyze_dataset` job when validation passes.
+9. Analysis Service is the only component allowed to compute histogram, fit parameters, residuals, confidence intervals, chi-square metrics, and uncertainty values.
+10. Data Analysis Agent may call analysis tools and explain returned results, but it must not calculate or alter numeric results.
+11. Report Generation Agent creates structured report content and calls the Report Service to render DOCX/PDF artifacts.
+12. PPT Generation Agent creates a structured slide model and calls the PPT Service to render PPTX artifacts.
+13. Artifact Registry records every generated file or structured output and exposes artifact metadata for authorized project views and downloads.
+14. Frontend displays project state, job status, generated artifacts, and downloads according to server-provided permissions.
 
 ### 2.3 Deployment Shape
 
@@ -66,6 +69,7 @@ MVP should support a local or on-premise-friendly deployment:
 
 - Main Agent must retrieve knowledge before any design generation.
 - Agents must receive explicit experiment type and user role context.
+- Agents and workers must receive scoped authorization context and must not perform work for resources outside the authorized job or project.
 - Generated scientific claims should include knowledge references when the claim depends on source material.
 - Data analysis calculations must be performed by deterministic analysis services, not by free-form text generation.
 - SciPy-backed Analysis Service outputs are the only authoritative source for CSV-derived numerical results.
@@ -126,8 +130,9 @@ If an agent needs a value that is not present in the stored analysis output, it 
 
 | Entity | Key Fields | Notes |
 | --- | --- | --- |
-| users | id, email, name, role, institution, auth_provider, created_at, updated_at | Role values should support instructor, teaching assistant, student, lab administrator, knowledge curator, and system administrator. |
+| users | id, email, name, role, institution, auth_provider, created_at, updated_at | MVP-enabled roles are `instructor` and `teaching_assistant`. `student`, `lab_administrator`, `knowledge_curator`, and `system_administrator` are reserved or deferred until explicitly activated. |
 | experiments | id, owner_id, title, experiment_type, status, input_prompt, generated_design_json, knowledge_refs_json, created_at, updated_at | Stores the project-level experiment package. |
+| experiment_participants | id, experiment_id, user_id, role, access_level, added_by, created_at | MVP project membership table for instructor and teaching assistant participants. Student membership is deferred. |
 | datasets | id, experiment_id, uploader_id, filename, file_uri, cleaned_file_uri, schema_json, row_count, analysis_status, created_at | Tracks raw and cleaned dataset files. |
 | jobs | id, job_type, status, experiment_id, dataset_id, requested_by, input_json, output_artifact_ids_json, error_json, idempotency_key, attempt_count, max_attempts, created_at, started_at, completed_at, canceled_at | Minimum viable persisted job system for analysis and generation workflows. |
 | analysis_jobs | id, job_id, experiment_id, dataset_id, status, parameters_json, results_artifact_id, chart_artifact_ids_json, diagnostics_artifact_id, created_at, completed_at | Domain-specific analysis lifecycle and reproducibility metadata. `job_id` references the generic jobs table. |
@@ -140,6 +145,8 @@ If an agent needs a value that is not present in the stored analysis output, it 
 ### 5.2 Relationships
 
 - A user owns many experiments.
+- An experiment may have many instructor or teaching assistant participants.
+- Project access is determined by ownership or explicit participant membership.
 - An experiment has many datasets, analysis jobs, reports, and generated artifacts.
 - A dataset belongs to one experiment and can have many analysis jobs.
 - A report belongs to one experiment and may reference one dataset and one analysis job.
@@ -228,12 +235,25 @@ Artifact type:
 ### 6.2 API Contract Rules
 
 - API schemas should use explicit request and response models.
+- Every protected endpoint must define auth requirement, role requirement, project relationship requirement, and resource operation name from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md).
 - Long-running analysis and generation should return job records instead of blocking HTTP requests.
 - File downloads should be authorized and time-bound when signed URLs are used.
 - Error responses should include stable error codes, user-readable messages, and developer diagnostics where safe.
 - All endpoints that mutate project state should create audit log entries.
 - Endpoints that generate files or structured outputs must return artifact IDs through the job output metadata.
 - APIs must never expose raw object storage credentials or machine-local filesystem paths.
+
+### 6.3 Authorization Contract Rules
+
+- Deny by default when no explicit permission rule exists.
+- MVP-enabled user roles are `instructor` and `teaching_assistant`.
+- `student` is deferred as an authenticated MVP role and must be denied all MVP operations if present in seed or test data.
+- Reserved future roles must be denied until a future task activates them.
+- Project-scoped access requires the user to be project owner or explicit project participant.
+- Frontend role visibility is not a security boundary; all enforcement belongs to the Backend API and worker authorization checks.
+- Job creation must store `requested_by`, `experiment_id`, and scoped input artifact IDs so workers can re-validate execution scope.
+- Workers and agents execute as system actors only for already authorized jobs and never gain broad user permissions.
+- Download endpoints must resolve an artifact record first, then check artifact status, project access, and role permission before returning bytes or a signed URL.
 
 ## 7. File Storage Design
 
@@ -304,7 +324,7 @@ No service should pass object storage URIs directly between modules as the prima
 - A report or PPT export must not be considered complete until its artifact registry record is `available`.
 - Re-generated outputs should create new artifacts and mark old artifacts `superseded` rather than overwrite stored files.
 - Failed export attempts should create or update a failed artifact record with diagnostic metadata when a partial output exists.
-- Download authorization must be checked against experiment ownership and role permissions before resolving the storage URI.
+- Download authorization must be checked against Artifact Registry metadata, experiment ownership or project participation, and role permissions from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md) before resolving the storage URI.
 
 ### 8.4 Artifact Retention for MVP
 
@@ -353,7 +373,7 @@ The MVP must not introduce a distributed queue unless required by later scale te
 | status | Yes | Current lifecycle status. |
 | experiment_id | Yes | Owning experiment. |
 | dataset_id | No | Dataset context when applicable. |
-| requested_by | Yes | User or system actor that requested the job. |
+| requested_by | Yes | User that requested the job, or system actor for internally chained jobs. API-triggered jobs must preserve the human requester. |
 | input_json | Yes | Schema-validated input references and parameters. |
 | output_artifact_ids_json | No | Artifact IDs produced by the job. |
 | error_json | No | Structured error metadata when failed. |
@@ -368,12 +388,14 @@ The MVP must not introduce a distributed queue unless required by later scale te
 ### 9.5 Job Execution Rules
 
 - API endpoints enqueue jobs and return job IDs for polling.
+- API endpoints must authorize the requested operation before enqueueing a job.
 - Workers claim only `queued` jobs and must update jobs atomically to avoid duplicate execution.
+- Workers execute in a system actor context scoped to the authorized job, requester, experiment, and input artifacts.
 - MVP supports a single worker process or a small configurable worker pool on one machine.
 - Failed jobs must include `error_type`, `error_code`, `user_message`, `developer_message`, and source artifact IDs when relevant.
 - Jobs must be idempotent where practical. Repeated API requests with the same idempotency key should return the existing job.
 - Jobs may produce multiple artifacts, but every final output must be registered before the job is marked `succeeded`.
-- Agents can request jobs and inspect job outputs, but they cannot bypass the job system for long-running computation or export.
+- Agents can request jobs and inspect job outputs, but they cannot bypass the job system or RBAC policy for long-running computation, export, artifact access, or download.
 
 ### 9.6 Deferred Job Features
 
@@ -874,7 +896,77 @@ The Analysis Service is the only component allowed to create this artifact.
 }
 ```
 
-## 15. Cross-Cutting Technical Requirements
+## 15. MVP Authorization and RBAC Design
+
+### 15.1 Source of Truth
+
+[09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md) is the source of truth for MVP authorization policy.
+
+The MVP authorization model intentionally activates only:
+
+- `instructor`
+- `teaching_assistant`
+
+The `student` role is deferred as an authenticated MVP role. Reserved future roles are not active in MVP and must be treated as denied until future tasks explicitly activate them.
+
+### 15.2 Protected Resource Types
+
+MVP authorization must cover these resource types:
+
+- `experiment`
+- `dataset`
+- `analysis_job`
+- `job`
+- `generated_artifact`
+- `report`
+- `knowledge_document`
+- `audit_log`
+
+### 15.3 Project Access Model
+
+Project access is based on:
+
+- Project owner: the creator or explicitly assigned owner of an experiment.
+- Project participant: an instructor or teaching assistant explicitly associated with an experiment.
+- System actor: an internal service, agent, or worker executing a previously authorized job.
+
+MVP does not include institution tenant policy, SSO role mapping, self-service role administration, or student project membership.
+
+### 15.4 Enforcement Points
+
+Authorization must be enforced by:
+
+- Backend API before project, dataset, report, job, artifact, or knowledge operations.
+- Backend API before enqueueing long-running jobs.
+- Worker process before claiming or executing a job.
+- Artifact download endpoint before resolving object storage.
+- Agent Orchestrator before requesting tools, jobs, artifacts, reports, or PPT exports.
+
+The frontend may hide or disable unavailable actions, but frontend checks are only usability helpers and are not authorization enforcement.
+
+### 15.5 Artifact Download Rule
+
+Every file download must pass through Artifact Registry authorization:
+
+1. Resolve the artifact record.
+2. Confirm artifact status is `available`.
+3. Confirm the artifact belongs to an accessible experiment.
+4. Confirm the user has the `download` operation for the effective resource.
+5. Return bytes or a short-lived signed URL without exposing object storage credentials or local paths.
+
+Report download endpoints and dataset download endpoints may be convenient aliases, but they must use the same artifact authorization path.
+
+### 15.6 Agent and Worker Boundary
+
+Agents and workers must never bypass permission boundaries.
+
+- User-triggered jobs must store the human `requested_by` principal.
+- Workers must execute only jobs that were authorized at creation time.
+- Workers must re-check that referenced experiments, datasets, and artifacts still match the job scope before producing outputs.
+- Agents must pass artifact IDs and job IDs, not raw storage URIs.
+- System actor permissions are limited to the expected outputs of the assigned job.
+
+## 16. Cross-Cutting Technical Requirements
 
 - Use stable IDs across requirements, APIs, jobs, and generated artifacts.
 - Use structured JSON for generated content that later needs editing or rendering.
@@ -884,4 +976,5 @@ The Analysis Service is the only component allowed to create this artifact.
 - Keep all generated scientific outputs traceable to source data, analysis parameters, and knowledge references.
 - Use artifact IDs instead of direct file paths when passing generated outputs between modules.
 - Use job IDs for long-running generation, validation, analysis, and export workflows.
+- Enforce role, project relationship, artifact, job, and system actor boundaries from the MVP RBAC matrix before accessing protected resources.
 - Treat schema validation failures as blocking errors before rendering reports or PPTs.

@@ -43,6 +43,10 @@ The MVP test suite should cover the narrow muon lifetime workflow and the system
 Backend MVP tests:
 
 - Auth and MVP RBAC behavior from TASK-104.
+- Positive and negative permission checks for every active role, resource, and operation in `docs/09_RBAC_PERMISSION_MATRIX.md`.
+- Denial checks proving `student` and reserved future roles cannot access MVP resources until explicitly activated.
+- Artifact download authorization checks that validate project access before object storage is resolved.
+- System actor checks proving agents and workers execute only authorized jobs within job scope.
 - Project workspace CRUD behavior for the MVP experiment workflow.
 - API schema validation from TASK-105.
 - Artifact Registry behavior from TASK-107.
@@ -63,6 +67,7 @@ Frontend MVP tests:
 - PPT generation/download states.
 - Artifact index states.
 - Permission-aware visibility and disabled actions.
+- Permission-denied and not-found states for inaccessible projects, jobs, reports, and artifacts.
 
 Deterministic analysis MVP tests:
 
@@ -77,6 +82,7 @@ Documentation MVP checks:
 - PRD, Tech Spec, Engineering Plan, Tasks, Architecture Review, Local Development, Quality Gates, and Test Strategy agree on Phase 1 scope.
 - Phase 1 task prerequisites remain ordered so RBAC, API schemas, sample data, Artifact Registry, and Job System definitions precede implementation.
 - Documentation references future tools as planned until the corresponding workspace and manifest exist.
+- RBAC matrix decisions remain aligned with Tech Spec authorization rules, API schema requirements, quality gates, and future test expectations.
 
 ## 5. Deferred Test Coverage
 

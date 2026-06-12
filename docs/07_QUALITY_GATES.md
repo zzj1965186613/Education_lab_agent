@@ -25,6 +25,7 @@ TASK-103 is documentation-only. It does not install test tools, create package m
 | GATE-BE-02 | Backend typing | Backend Python package exists | mypy or equivalent type checking reports unapproved errors in application modules. |
 | GATE-BE-03 | Backend linting | Backend lint configuration exists | ruff or equivalent linting reports unapproved errors. |
 | GATE-BE-04 | API contracts | TASK-105 schemas exist and backend routes are implemented | Route behavior, OpenAPI output, examples, auth rules, or error shape diverge from the approved schema. |
+| GATE-RBAC-01 | MVP RBAC policy | TASK-104 is complete and permission-related implementation begins | Endpoint, worker, artifact, or UI behavior diverges from [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md). |
 | GATE-FE-01 | Frontend type checks | Frontend package exists | TypeScript type checking fails. |
 | GATE-FE-02 | Frontend linting | Frontend lint configuration exists | Linting reports unapproved errors. |
 | GATE-FE-03 | Frontend component/workflow tests | UI workflow components exist | User-visible workflow states lack tests or tests fail. |
@@ -129,6 +130,29 @@ Failure criteria:
 - A documented schema cannot be validated against implemented responses.
 - Auth or RBAC behavior differs from TASK-104.
 - Error responses leak stack traces, local paths, secrets, or implementation-only diagnostics.
+
+### 4.5 MVP RBAC Policy Gate
+
+RBAC validation depends on TASK-104. No authentication, API, artifact download, or job execution implementation should begin until [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md) exists.
+
+Required RBAC checks once permission-related code exists:
+
+- Every protected endpoint maps to a resource type and operation from the RBAC matrix.
+- Only `instructor` and `teaching_assistant` are active MVP roles.
+- `student` and reserved future roles are denied unless a later task explicitly activates them.
+- Project access is evaluated through project owner or project participant relationship.
+- Artifact downloads are authorized through Artifact Registry metadata before object storage is resolved.
+- Job creation stores `requested_by`, `experiment_id`, and scoped input artifact IDs.
+- Workers and agents execute only authorized jobs and cannot access resources outside job scope.
+- Permission-sensitive operations create operational event records when event logging exists.
+
+Failure criteria:
+
+- An endpoint, worker, or agent action has no RBAC matrix mapping.
+- A deferred or reserved role can access MVP resources.
+- A user can access a project, artifact, job, dataset, report, or audit event without owner or participant access.
+- A download endpoint resolves a storage URI before authorization succeeds.
+- A system actor can create, update, or download resources outside its authorized job scope.
 
 ## 5. Frontend Quality Gates
 
@@ -332,6 +356,7 @@ Required checks:
 - [02_TECH_SPEC.md](02_TECH_SPEC.md) remains the technical source of truth for Artifact Registry, Job System, deterministic computation, generated output schemas, and renderer decisions.
 - [03_ENGINEERING_PLAN.md](03_ENGINEERING_PLAN.md) remains aligned with the narrowed Phase 1 sequence recommended by the Architecture Review.
 - [04_TASKS.md](04_TASKS.md) contains explicit prerequisites, inputs, outputs, and acceptance criteria for Phase 1 tasks.
+- [09_RBAC_PERMISSION_MATRIX.md](09_RBAC_PERMISSION_MATRIX.md) remains the source of truth for MVP permission decisions after TASK-104.
 - [05_ARCHITECTURE_REVIEW.md](05_ARCHITECTURE_REVIEW.md) remains reflected in Phase 1 priorities: test strategy, RBAC, API schemas, sample data, Artifact Registry, and Job System before feature work.
 - [06_LOCAL_DEVELOPMENT.md](06_LOCAL_DEVELOPMENT.md) remains aligned with no-install and Windows path assumptions.
 - [08_TEST_STRATEGY.md](08_TEST_STRATEGY.md) remains aligned with this quality gate document and does not introduce implementation work.
@@ -340,7 +365,7 @@ Manual validation commands allowed during documentation tasks:
 
 ```powershell
 rg -n "TO[D]O|TB[D]|FIX[M]E" docs
-rg -n "TASK-103|pytest|mypy|ruff|Playwright|SciPy|artifact provenance|traceability" docs
+rg -n "TASK-103|TASK-104|pytest|mypy|ruff|Playwright|SciPy|RBAC|artifact provenance|traceability" docs
 git status --short
 ```
 

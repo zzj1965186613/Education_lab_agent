@@ -32,7 +32,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-101 | Create minimal project directory scaffold only. | TASK-003, TASK-006. | 0.5 day | NFR-005, NFR-012, Engineering Plan Phase 0 acceptance criteria. | Empty directories: `frontend/`, `backend/`, `knowledge/`, `templates/reports/`, `templates/ppt/`, `tests/`. | The exact requested directories exist; no source code, package manifests, config files, sample data, or business logic are created; Git is not initialized. |
 | TASK-102 | Define local development profile and environment assumptions. | TASK-101. | 1 day | NFR-005, Tech Spec deployment shape, Architecture Review Section 8. | `docs/06_LOCAL_DEVELOPMENT.md`, preliminary `docs/07_QUALITY_GATES.md`, and scaffold placeholder files. | Development profile uses relative paths; Windows paths with spaces are explicitly covered; no secrets or machine-specific absolute paths are required; placeholders are structural only and no app logic is introduced. |
 | TASK-103 | Define Phase 1 testing framework and quality gates. | TASK-101, TASK-102. | 1 day | `docs/01_PRD.md`, `docs/02_TECH_SPEC.md`, `docs/03_ENGINEERING_PLAN.md`, `docs/04_TASKS.md`, `docs/05_ARCHITECTURE_REVIEW.md`, `docs/06_LOCAL_DEVELOPMENT.md`, NFR-012, Engineering Plan Phase 1 acceptance criteria, Architecture Review Sections 8 and 11. | Updated `docs/07_QUALITY_GATES.md`, new `docs/08_TEST_STRATEGY.md`, and clarified TASK-103 backlog entry. | Gates define backend pytest/type/lint/API contract checks, frontend TypeScript/lint/component/Playwright checks, deterministic analysis fixture/tolerance/provenance checks, and documentation traceability checks; TASK-103 remains documentation-only with no dependency installation, package manifests, lock files, source code, or test implementation. |
-| TASK-104 | Define MVP permission model and RBAC strategy. | TASK-102. | 1 day | FR-001, NFR-004, PRD user roles, Tech Spec API contract rules. | MVP role-permission matrix for instructor, teaching assistant, student/read-only, and admin/operator boundaries. | Protected resources, allowed actions, denied actions, and endpoint-level access expectations are documented; SSO and multi-tenant policy remain out of MVP. |
+| TASK-104 | Define MVP permission model and RBAC strategy. | TASK-102, TASK-103. | 1 day | FR-001, NFR-004, PRD user roles, Tech Spec API contract rules, Architecture Review Sections 6, 8, 10, and 11. | `docs/09_RBAC_PERMISSION_MATRIX.md`, Tech Spec authorization updates, and RBAC quality/test strategy updates. | MVP roles, deferred roles, reserved roles, protected resources, operations, project owner/participant boundaries, system actor boundaries, artifact download authorization, and agent/worker permission rules are documented; no auth, API, DB, UI, worker, or business logic is implemented. |
 | TASK-105 | Define MVP API request and response schemas. | TASK-102, TASK-104. | 2 days | FR-001 through FR-016, Tech Spec API Design, Tech Spec Generated Output Data Structures. | MVP API schema document covering auth, experiments, datasets, jobs, artifacts, analysis, reports, PPT generation, and knowledge search. | Every MVP endpoint has request body, response body, error shape, auth requirement, job/artifact ID behavior, and at least one example payload. |
 | TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints. | Sample dataset specification, valid/invalid CSV cases, expected result ranges, and tolerance policy. | Required columns, units, fit range assumptions, valid sparse/noisy cases, invalid cases, and expected lifetime tolerance bands are documented before analysis implementation. |
 | TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | Metadata model, artifact type/status constants, storage URI contract, and validation tests. | Artifact metadata can be created, read, status-updated, and linked to source artifacts without implementing report/PPT/data-analysis business workflows. |
@@ -68,6 +68,35 @@ TASK-103 acceptance criteria:
 - Deterministic analysis strategy covers sample fixtures, numeric tolerance rules, the SciPy-only computation boundary, and artifact provenance testing.
 - Documentation strategy covers PRD, Tech Spec, Engineering Plan, Tasks, Architecture Review, Local Development, Quality Gates, and Test Strategy traceability.
 - The documents clearly state that TASK-103 does not install dependencies, create package manifests, create lock files, implement tests, or add application logic.
+
+### 4.2 TASK-104 Detail
+
+TASK-104 inputs:
+
+- Product roles and MVP boundaries from `docs/01_PRD.md`.
+- Authorization, Artifact Registry, Job System, API, and generated output rules from `docs/02_TECH_SPEC.md`.
+- Phase 1 sequencing from `docs/03_ENGINEERING_PLAN.md`.
+- Architecture Review recommendations to narrow MVP roles, define permission rules before implementation, and secure artifact downloads.
+- Local development and quality gate constraints from `docs/06_LOCAL_DEVELOPMENT.md`, `docs/07_QUALITY_GATES.md`, and `docs/08_TEST_STRATEGY.md`.
+
+TASK-104 outputs:
+
+- `docs/09_RBAC_PERMISSION_MATRIX.md` defining the MVP permission model.
+- Updated `docs/02_TECH_SPEC.md` authorization and permission sections.
+- Updated `docs/04_TASKS.md` TASK-104 deliverables and acceptance criteria.
+- Updated `docs/07_QUALITY_GATES.md` and `docs/08_TEST_STRATEGY.md` with RBAC-specific future gates and testing requirements.
+
+TASK-104 acceptance criteria:
+
+- MVP-enabled roles are limited to `instructor` and `teaching_assistant`.
+- `student` is explicitly deferred as an authenticated MVP role and denied all MVP operations until later activation.
+- Reserved future roles `lab_administrator`, `knowledge_curator`, and `system_administrator` are listed and treated as denied in MVP.
+- Resource types `experiment`, `dataset`, `analysis_job`, `job`, `generated_artifact`, `report`, `knowledge_document`, and `audit_log` are covered.
+- Operation types `create`, `read`, `update`, `delete/archive`, `upload`, `download`, `generate_design`, `run_analysis`, `generate_report`, `generate_ppt`, and `cancel_job` are covered.
+- Project owner, project participant, and system actor boundaries are defined.
+- Download authorization is tied to Artifact Registry metadata plus project access rights before storage is resolved.
+- Agents and workers are prohibited from bypassing permission boundaries and may only execute authorized jobs.
+- TASK-104 remains documentation-only with no authentication, database, API, UI, worker, RAG, analysis, report, or PPT implementation.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
 
