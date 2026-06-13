@@ -133,13 +133,13 @@ If an agent needs a value that is not present in the stored analysis output, it 
 | users | id, email, name, role, institution, auth_provider, created_at, updated_at | MVP-enabled roles are `instructor` and `teaching_assistant`. `student`, `lab_administrator`, `knowledge_curator`, and `system_administrator` are reserved or deferred until explicitly activated. |
 | experiments | id, owner_id, title, experiment_type, status, input_prompt, generated_design_json, knowledge_refs_json, created_at, updated_at | Stores the project-level experiment package. |
 | experiment_participants | id, experiment_id, user_id, role, access_level, added_by, created_at | MVP project membership table for instructor and teaching assistant participants. Student membership is deferred. |
-| datasets | id, experiment_id, uploader_id, filename, file_uri, cleaned_file_uri, schema_json, row_count, analysis_status, created_at | Tracks raw and cleaned dataset files. |
+| datasets | id, experiment_id, uploader_id, filename, file_uri, cleaned_file_uri, schema_json, row_count, analysis_status, created_at, updated_at | Tracks raw and cleaned dataset files. |
 | jobs | id, job_type, status, experiment_id, dataset_id, requested_by, input_json, output_artifact_ids_json, error_json, idempotency_key, attempt_count, max_attempts, created_at, started_at, completed_at, canceled_at | Minimum viable persisted job system for analysis and generation workflows. |
 | analysis_jobs | id, job_id, experiment_id, dataset_id, status, parameters_json, results_artifact_id, chart_artifact_ids_json, diagnostics_artifact_id, created_at, completed_at | Domain-specific analysis lifecycle and reproducibility metadata. `job_id` references the generic jobs table. |
 | reports | id, experiment_id, dataset_id, analysis_job_id, report_type, status, content_artifact_id, docx_artifact_id, pdf_artifact_id, pptx_artifact_id, template_version, created_at, updated_at | Tracks report and PPT generation records while file metadata lives in the artifact registry. |
 | generated_artifacts | id, artifact_type, status, experiment_id, dataset_id, job_id, created_by, storage_uri, content_type, filename, byte_size, checksum_sha256, schema_version, template_version, source_artifact_ids_json, metadata_json, created_at, updated_at | Authoritative metadata registry for every stored or generated artifact. File bytes remain in object storage. |
-| knowledge_documents | id, source_path, title, topic, experiment_type, language, version, checksum, created_at | Represents source knowledge files. |
-| knowledge_chunks | id, document_id, section_title, chunk_text, embedding, metadata_json, version | Retrieval unit for RAG. |
+| knowledge_documents | id, source_path, title, topic, experiment_type, language, version, checksum, created_at, updated_at | Represents source knowledge files. |
+| knowledge_chunks | id, document_id, section_title, chunk_text, embedding, metadata_json, version, created_at, updated_at | Retrieval unit for RAG. |
 | audit_logs | id, actor_id, action, target_type, target_id, metadata_json, created_at | Required for upload, generation, download, permission, and administrative events. |
 
 ### 5.2 Relationships
@@ -157,7 +157,18 @@ If an agent needs a value that is not present in the stored analysis output, it 
 - Knowledge chunks belong to knowledge documents and are referenced by generated experiment design content.
 - Audit logs reference actors and target resources.
 
-### 5.3 Status Values
+### 5.3 Database Schema Baseline
+
+TASK-111 defines the initial PostgreSQL schema as reviewable SQL in `backend/app/db/migrations/001_initial_schema.sql`. The baseline is not an executed migration runner and does not connect to PostgreSQL.
+
+The baseline schema:
+
+- Uses PostgreSQL `JSONB` for structured metadata fields.
+- Declares `vector(1536)` for knowledge chunk embeddings and requires pgvector when the migration is eventually executed.
+- Adds primary keys, foreign keys, status checks, role checks, job type checks, artifact type checks, checksum format checks, and relative path checks for stored file/object keys.
+- Keeps storage URI and file URI values as relative object keys; machine-specific absolute paths remain invalid.
+
+### 5.4 Status Values
 
 Experiment status:
 

@@ -39,7 +39,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | `backend/app/jobs/` domain package, generic job model, job status constants, repository protocol, in-memory repository, idempotency scope rule, service transitions, and failure metadata tests. | Jobs can be created, idempotently replayed, claimed, marked succeeded/failed/canceled, listed by experiment, and linked to output artifact ID strings without implementing databases, APIs, worker loops, analysis, report, PPT, or generation execution. |
 | TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend, API route conventions. | `frontend/` Next.js App Router scaffold, package/config files, workspace navigation, MVP placeholder routes, presentation-only components, feature folders, and no-install validation. | Frontend shell represents project list, project detail, dataset, analysis, report, and PPT workspace routes without API calls, auth, upload, analysis, generation, artifact download, build output, lock files, or installed dependencies. |
 | TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API, API contract conventions. | `backend/app/main.py`, API/core package shell, optional FastAPI app factory, `/api/v1/health` contract, config defaults, base error response helper, backend README, and stdlib tests. | Backend shell imports and tests pass without installing dependencies; FastAPI is used only if already available; health and error helpers exist; no database, auth, business endpoints, workers, RAG, analysis, report, PPT, or frontend implementation is introduced. |
-| TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model. | Migration files and database models for core entities. | Schema includes users, experiments, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and minimal audit/event records. |
+| TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model, RBAC roles, API ID conventions, Artifact Registry foundation, Job System foundation. | SQL migration baseline, schema metadata module, static schema tests, and reports ignore rule. | Reviewable PostgreSQL SQL covers users, experiments, experiment participants, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and audit logs with key constraints, without connecting to a database or implementing persistence. |
 | TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | Storage service, object key rules, local storage profile. | Raw upload, cleaned data, chart, report, PPT, and diagnostics object classes can be represented through artifact registry metadata. |
 | TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix. | Auth endpoints, user model integration, role checks. | Users can authenticate and access only permitted project resources according to the MVP permission matrix. |
 | TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control. | Append-only event records for upload, generation request, download, and permission-sensitive actions. | MVP event logging exists for troubleshooting and traceability; searchable admin audit reporting remains deferred to Phase 4. |
@@ -279,6 +279,38 @@ TASK-110 acceptance criteria:
 - The base error response helper includes `error.code`, `error.user_message`, `error.developer_message`, `request_id`, and `details`, with an `error_code` alias for API contract compatibility.
 - FastAPI app creation uses optional imports so `python -m compileall backend/app` and `python -m unittest discover -s backend/tests` pass when FastAPI is unavailable.
 - If FastAPI is already present, tests may verify `/api/v1/health` through TestClient without making FastAPI an installed project dependency.
+
+### 4.9 TASK-111 Detail
+
+TASK-111 inputs:
+
+- Core entity, relationship, status, Artifact Registry, and Job System requirements from `docs/02_TECH_SPEC.md`.
+- MVP role values and authorization boundaries from `docs/09_RBAC_PERMISSION_MATRIX.md`.
+- API ID prefix and job/artifact conventions from `docs/10_API_CONTRACTS.md`.
+- Artifact Registry domain values from `backend/app/artifacts/`.
+- Job System domain values from `backend/app/jobs/`.
+
+TASK-111 outputs:
+
+- `backend/app/db/__init__.py`, `backend/app/db/types.py`, `backend/app/db/schema.py`, and `backend/app/db/constraints.py`.
+- `backend/app/db/migrations/README.md`.
+- `backend/app/db/migrations/001_initial_schema.sql`.
+- `backend/tests/test_db_schema_baseline.py`.
+- `.gitignore` update for externally generated `reports/` review output.
+- Minimal Tech Spec alignment for timestamp fields and schema baseline location.
+
+TASK-111 acceptance criteria:
+
+- The implementation uses SQL plus pure Python static validation only.
+- No dependency is installed and no real PostgreSQL connection is created.
+- No SQLAlchemy model, repository persistence layer, FastAPI endpoint, authentication/session/token logic, worker loop, RAG, analysis, report, PPT, Docker Compose, or runtime migration runner is introduced.
+- The SQL baseline covers `users`, `experiments`, `experiment_participants`, `datasets`, `jobs`, `analysis_jobs`, `reports`, `generated_artifacts`, `knowledge_documents`, `knowledge_chunks`, and `audit_logs`.
+- Schema constraints include primary keys, foreign keys, status checks, artifact type checks, job type checks, role checks, checksum SHA-256 format validation, and relative storage/file URI checks.
+- `generated_artifacts` aligns with the Artifact Registry types, statuses, checksum, schema version, source artifact, and storage URI rules.
+- `jobs` aligns with the Job System job types, statuses, idempotency scope, attempt count, output artifact ID, and failure metadata rules.
+- Static tests validate required tables, required columns, key constraints, enum alignment, and forbidden SQL patterns.
+- `reports/` contents are not staged or committed.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
 

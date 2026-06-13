@@ -144,6 +144,12 @@ Local execution boundary:
 - This task does not create database schema or migrations.
 - Future local configuration must reference database connection settings through environment variables.
 
+TASK-111 database schema update:
+
+- `backend/app/db/migrations/001_initial_schema.sql` defines a reviewable PostgreSQL baseline.
+- TASK-111 does not start PostgreSQL, connect to a database, install pgvector, or run migrations.
+- Static unittest checks validate the SQL file until a later task introduces a migration runner and local database profile.
+
 ### 4.5 Object Storage
 
 Planned MVP dependency:

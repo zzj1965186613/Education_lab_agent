@@ -32,6 +32,7 @@ coverage/
 !*.env.example
 
 # Generated artifacts and temporary output
+/reports/
 artifacts/
 !backend/app/artifacts/
 !backend/app/artifacts/*.py
