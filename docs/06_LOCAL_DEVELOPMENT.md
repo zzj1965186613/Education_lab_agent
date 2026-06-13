@@ -97,6 +97,13 @@ Current TASK-102 boundary:
 - No `pip install` is run.
 - No FastAPI source code is created.
 
+TASK-110 backend shell update:
+
+- `backend/app/` now contains a minimal API shell and pure-Python tests.
+- FastAPI imports are optional so compile and unittest validation pass when dependencies have not been installed.
+- `/api/v1/health` is the only route shell contract; business endpoints remain deferred.
+- No database, object storage, auth provider, worker, RAG service, analysis service, report renderer, or PPT renderer is required for TASK-110.
+
 ### 4.3 Worker
 
 Planned location:
@@ -296,4 +303,3 @@ The following are explicitly out of scope:
 ## 11. Completion Status
 
 TASK-102 is complete when this document exists and scaffold placeholders have been added according to the placeholder policy.
-

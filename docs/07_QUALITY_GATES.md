@@ -39,6 +39,8 @@ TASK-103 is documentation-only. It does not install test tools, create package m
 
 Backend gates become enforceable only after backend tooling is intentionally introduced in an approved implementation task. TASK-103 defines the standard; it does not create `pyproject.toml`, test files, or a virtual environment.
 
+TASK-110 adds a minimal backend shell without installing dependencies. Until backend dependencies are formally declared and installed, the enforceable shell checks are `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`. FastAPI-specific checks are conditional on FastAPI already being present in the active Python environment.
+
 ### 4.1 pytest Strategy
 
 Planned execution convention:

@@ -38,7 +38,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | `backend/app/artifacts/` domain package, metadata model, artifact type/status constants, repository protocol, in-memory repository, service transitions, and validation tests. | Artifact metadata can be created, read, status-updated, listed by experiment, and linked to source artifacts using stdlib-only tests, without implementing API, database, object storage, RBAC, report/PPT, or data-analysis workflows. |
 | TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | `backend/app/jobs/` domain package, generic job model, job status constants, repository protocol, in-memory repository, idempotency scope rule, service transitions, and failure metadata tests. | Jobs can be created, idempotently replayed, claimed, marked succeeded/failed/canceled, listed by experiment, and linked to output artifact ID strings without implementing databases, APIs, worker loops, analysis, report, PPT, or generation execution. |
 | TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend. | Frontend app shell, navigation, project workspace placeholder routes. | Frontend starts locally after dependencies are intentionally added in a later approved implementation step; placeholder routes contain no business workflow logic. |
-| TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API. | Backend app shell, health endpoint, API versioning pattern. | Backend starts locally after dependencies are intentionally added in a later approved implementation step; health and version routes contain no business workflow logic. |
+| TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API, API contract conventions. | `backend/app/main.py`, API/core package shell, optional FastAPI app factory, `/api/v1/health` contract, config defaults, base error response helper, backend README, and stdlib tests. | Backend shell imports and tests pass without installing dependencies; FastAPI is used only if already available; health and error helpers exist; no database, auth, business endpoints, workers, RAG, analysis, report, PPT, or frontend implementation is introduced. |
 | TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model. | Migration files and database models for core entities. | Schema includes users, experiments, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and minimal audit/event records. |
 | TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | Storage service, object key rules, local storage profile. | Raw upload, cleaned data, chart, report, PPT, and diagnostics object classes can be represented through artifact registry metadata. |
 | TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix. | Auth endpoints, user model integration, role checks. | Users can authenticate and access only permitted project resources according to the MVP permission matrix. |
@@ -220,6 +220,36 @@ TASK-108 acceptance criteria:
 - `mark_succeeded` requires output artifact IDs as a list of strings and stores them as metadata only.
 - `mark_failed` requires structured error metadata with at least a stable `error_code` and `user_message`.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 4.7 TASK-110 Detail
+
+TASK-110 inputs:
+
+- Backend API module responsibility and API design rules from `docs/02_TECH_SPEC.md`.
+- Local backend execution and no-install assumptions from `docs/06_LOCAL_DEVELOPMENT.md`.
+- Backend shell quality gates and test timing from `docs/07_QUALITY_GATES.md` and `docs/08_TEST_STRATEGY.md`.
+- API versioning and common error contract conventions from `docs/10_API_CONTRACTS.md`.
+- Existing backend package style from TASK-107 and TASK-108.
+
+TASK-110 outputs:
+
+- `backend/app/main.py` optional FastAPI application factory.
+- `backend/app/api/__init__.py`, `backend/app/api/v1/__init__.py`, and `backend/app/api/v1/health.py`.
+- `backend/app/core/__init__.py`, `backend/app/core/config.py`, and `backend/app/core/errors.py`.
+- `backend/tests/test_backend_health.py` with stdlib unit tests and optional FastAPI TestClient coverage when available.
+- `backend/README.md` documenting the shell boundary.
+- Documentation updates describing optional dependency behavior and TASK-110 acceptance criteria.
+
+TASK-110 acceptance criteria:
+
+- The implementation does not install dependencies or add database schemas, SQLAlchemy models, auth, business endpoints, worker loops, RAG, analysis, report, PPT, frontend code, or external service checks.
+- Configuration is loaded from environment variables without machine-specific absolute paths.
+- Defaults include `environment=local` and API prefix `/api/v1`.
+- The health payload for `/api/v1/health` includes `status`, `service`, `version`, and `environment`.
+- Health checks do not inspect PostgreSQL, MinIO, RAG services, workers, or other unavailable dependencies.
+- The base error response helper includes `error.code`, `error.user_message`, `error.developer_message`, `request_id`, and `details`, with an `error_code` alias for API contract compatibility.
+- FastAPI app creation uses optional imports so `python -m compileall backend/app` and `python -m unittest discover -s backend/tests` pass when FastAPI is unavailable.
+- If FastAPI is already present, tests may verify `/api/v1/health` through TestClient without making FastAPI an installed project dependency.
 
 ## 5. Phase 2 - Knowledge and Agent Foundation
 
