@@ -40,7 +40,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend, API route conventions. | `frontend/` Next.js App Router scaffold, package/config files, workspace navigation, MVP placeholder routes, presentation-only components, feature folders, and no-install validation. | Frontend shell represents project list, project detail, dataset, analysis, report, and PPT workspace routes without API calls, auth, upload, analysis, generation, artifact download, build output, lock files, or installed dependencies. |
 | TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API, API contract conventions. | `backend/app/main.py`, API/core package shell, optional FastAPI app factory, `/api/v1/health` contract, config defaults, base error response helper, backend README, and stdlib tests. | Backend shell imports and tests pass without installing dependencies; FastAPI is used only if already available; health and error helpers exist; no database, auth, business endpoints, workers, RAG, analysis, report, PPT, or frontend implementation is introduced. |
 | TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model, RBAC roles, API ID conventions, Artifact Registry foundation, Job System foundation. | SQL migration baseline, schema metadata module, static schema tests, and reports ignore rule. | Reviewable PostgreSQL SQL covers users, experiments, experiment participants, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and audit logs with key constraints, without connecting to a database or implementing persistence. |
-| TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | Storage service, object key rules, local storage profile. | Raw upload, cleaned data, chart, report, PPT, and diagnostics object classes can be represented through artifact registry metadata. |
+| TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | `backend/app/storage/` provider-neutral interface, object key validation, object key builders, local test/development provider, checksum helpers, and storage unit tests. | Raw uploads, cleaned data, charts, reports, PPT files, and diagnostics can be stored and addressed through strict relative object keys without MinIO/S3 integration, API endpoints, database persistence, or Artifact Registry coupling. |
 | TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix. | Auth endpoints, user model integration, role checks. | Users can authenticate and access only permitted project resources according to the MVP permission matrix. |
 | TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control. | Append-only event records for upload, generation request, download, and permission-sensitive actions. | MVP event logging exists for troubleshooting and traceability; searchable admin audit reporting remains deferred to Phase 4. |
 
@@ -312,6 +312,35 @@ TASK-111 acceptance criteria:
 - `reports/` contents are not staged or committed.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
+### 4.10 TASK-112 Detail
+
+TASK-112 inputs:
+
+- File storage classes, object key patterns, and storage rules from `docs/02_TECH_SPEC.md`.
+- Artifact Registry storage URI, checksum, and artifact type compatibility from `backend/app/artifacts/`.
+- Database schema relative storage URI constraints from `backend/app/db/`.
+- Local development no-install and Windows path requirements from `docs/06_LOCAL_DEVELOPMENT.md`.
+
+TASK-112 outputs:
+
+- `backend/app/storage/__init__.py`, `backend/app/storage/keys.py`, `backend/app/storage/models.py`, `backend/app/storage/provider.py`, `backend/app/storage/local.py`, and `backend/app/storage/checksum.py`.
+- `backend/tests/test_storage_abstraction.py`.
+- Tech Spec and Local Development notes documenting the provider-neutral abstraction and deferred MinIO/S3 adapters.
+
+TASK-112 acceptance criteria:
+
+- The implementation uses only the Python standard library.
+- No dependency is installed and no MinIO, S3, boto3, database persistence, FastAPI endpoint, authentication/session/token logic, worker loop, RAG, analysis, report, PPT, or Artifact Registry write integration is introduced.
+- `ObjectStorageProvider` defines `put_bytes`, `get_bytes`, `exists`, `delete`, and `stat`.
+- `ObjectMetadata` includes `object_key`, `content_type`, `byte_size`, `checksum_sha256`, and `updated_at`.
+- Object key validation accepts the documented relative key patterns for raw datasets, cleaned datasets, charts, reports, and PPT files.
+- Object key validation rejects empty keys, Windows drive paths, UNC paths, leading slash paths, any key containing `..`, empty path segments, current-directory segments, and backslash path separators.
+- The local provider requires a caller-supplied root directory, creates parent directories as needed, and prevents resolved object paths from escaping that root.
+- `put_bytes` and `stat` return `ObjectMetadata`, and checksums are SHA-256 hex digests.
+- Unit tests cover key validation, checksum correctness, local put/get/stat/exists/delete behavior, and root-escape prevention.
+- `reports/` contents are not staged or committed.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
 ## 5. Phase 2 - Knowledge and Agent Foundation
 
 | Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
@@ -407,10 +436,10 @@ TASK-111 acceptance criteria:
 | FR-008 | TASK-302, TASK-307 |
 | FR-009 | TASK-106, TASK-108, TASK-304, TASK-305, TASK-306, TASK-307 |
 | FR-010 | TASK-106, TASK-306, TASK-501 |
-| FR-011 | TASK-305, TASK-307 |
+| FR-011 | TASK-112, TASK-305, TASK-307 |
 | FR-012 | TASK-108, TASK-401, TASK-402, TASK-404 |
 | FR-013 | TASK-112, TASK-403, TASK-404 |
-| FR-014 | TASK-108, TASK-405, TASK-406 |
+| FR-014 | TASK-108, TASK-112, TASK-405, TASK-406 |
 | FR-015 | TASK-107, TASK-108, TASK-111, TASK-112, TASK-407 |
 | FR-016 | TASK-105, TASK-107, TASK-109, TASK-110, TASK-204, TASK-207, TASK-307, TASK-404, TASK-407 |
 | FR-017 | TASK-601, TASK-602 |

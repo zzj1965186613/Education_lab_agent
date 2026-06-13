@@ -291,6 +291,23 @@ Use relative object keys, not machine-specific absolute paths:
 - Preserve raw uploads unchanged.
 - Associate every generated file with a project, job, artifact registry record, template version where applicable, schema version, checksum, and creation time.
 - Use checksums for uploaded files and generated artifacts where practical.
+- Validate object keys before any provider resolves them to local paths, signed URLs, or provider-native identifiers.
+
+### 7.4 Storage Abstraction Baseline
+
+TASK-112 defines the initial provider-neutral storage abstraction in `backend/app/storage/`.
+
+The baseline storage package:
+
+- Uses `ObjectStorageProvider` as the read/write/stat/delete interface for stored bytes.
+- Uses `ObjectMetadata` for provider-neutral object metadata: object key, content type, byte size, SHA-256 checksum, and update time.
+- Uses strict object key validation shared by the local provider and future storage adapters.
+- Provides builders for documented object key patterns for raw datasets, cleaned datasets, analysis charts, reports, and PPT artifacts.
+- Provides `LocalObjectStorageProvider` for local development and tests only.
+- Requires the local provider root to be supplied by the caller; no machine-specific root path is hardcoded.
+- Prevents local-provider writes from escaping the configured root after path resolution.
+
+The baseline does not integrate MinIO, S3, signed URLs, API downloads, database persistence, or Artifact Registry writes. Future adapters must implement the same provider protocol and preserve the same object-key validation rules.
 
 ## 8. Artifact Registry Design
 

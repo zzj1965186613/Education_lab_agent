@@ -38,6 +38,8 @@ artifacts/
 !backend/app/artifacts/*.py
 generated/
 storage/
+!backend/app/storage/
+!backend/app/storage/*.py
 tmp/
 temp/
 *.tmp

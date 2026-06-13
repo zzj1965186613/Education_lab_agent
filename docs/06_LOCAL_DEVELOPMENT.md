@@ -163,6 +163,14 @@ Local execution boundary:
 - This task does not create buckets.
 - Future local configuration must reference endpoint, bucket, access key, and secret key through environment variables.
 
+TASK-112 object storage update:
+
+- `backend/app/storage/` now defines a provider-neutral object storage interface and strict object key validation.
+- `LocalObjectStorageProvider` is available for unit tests and local development only.
+- Local storage roots must be supplied by the caller and must not be hardcoded to a developer-specific absolute path.
+- The local provider stores bytes under the supplied root, creates parent directories, records lightweight sidecar metadata, and rejects keys that resolve outside the root.
+- MinIO, S3-compatible adapters, bucket setup, signed URLs, and API download behavior remain deferred to later approved tasks.
+
 ## 5. Dependency Status
 
 ### 5.1 Planned MVP Dependencies
