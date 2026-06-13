@@ -37,7 +37,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-106 | Define sample CSV datasets and expected fitting tolerances. | TASK-103, TASK-105. | 2 days | FR-007, FR-009, FR-010, NFR-003, Tech Spec deterministic computation constraints, API CSV upload contract. | `docs/11_SAMPLE_DATA_AND_FIT_BASELINE.md`, `samples/README.md`, and small CSV fixture files. | CSV conventions, counts/events formats, units, mapping rules, valid/boundary/invalid fixture purposes, expected output fields, manually designed future fit targets, numerical tolerance policy, and SciPy-only computation boundary are documented; no analysis implementation is created. |
 | TASK-107 | Implement thin Artifact Registry foundation. | TASK-105. | 2 days | FR-015, FR-016, Tech Spec Artifact Registry Design, Tech Spec Generated Output Data Structures. | `backend/app/artifacts/` domain package, metadata model, artifact type/status constants, repository protocol, in-memory repository, service transitions, and validation tests. | Artifact metadata can be created, read, status-updated, listed by experiment, and linked to source artifacts using stdlib-only tests, without implementing API, database, object storage, RBAC, report/PPT, or data-analysis workflows. |
 | TASK-108 | Implement minimum viable Job System foundation. | TASK-105, TASK-107. | 2 days | FR-009, FR-012, FR-014, FR-015, Tech Spec Job System Design. | `backend/app/jobs/` domain package, generic job model, job status constants, repository protocol, in-memory repository, idempotency scope rule, service transitions, and failure metadata tests. | Jobs can be created, idempotently replayed, claimed, marked succeeded/failed/canceled, listed by experiment, and linked to output artifact ID strings without implementing databases, APIs, worker loops, analysis, report, PPT, or generation execution. |
-| TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend. | Frontend app shell, navigation, project workspace placeholder routes. | Frontend starts locally after dependencies are intentionally added in a later approved implementation step; placeholder routes contain no business workflow logic. |
+| TASK-109 | Establish frontend workspace shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Web Frontend, API route conventions. | `frontend/` Next.js App Router scaffold, package/config files, workspace navigation, MVP placeholder routes, presentation-only components, feature folders, and no-install validation. | Frontend shell represents project list, project detail, dataset, analysis, report, and PPT workspace routes without API calls, auth, upload, analysis, generation, artifact download, build output, lock files, or installed dependencies. |
 | TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API, API contract conventions. | `backend/app/main.py`, API/core package shell, optional FastAPI app factory, `/api/v1/health` contract, config defaults, base error response helper, backend README, and stdlib tests. | Backend shell imports and tests pass without installing dependencies; FastAPI is used only if already available; health and error helpers exist; no database, auth, business endpoints, workers, RAG, analysis, report, PPT, or frontend implementation is introduced. |
 | TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model. | Migration files and database models for core entities. | Schema includes users, experiments, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and minimal audit/event records. |
 | TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | Storage service, object key rules, local storage profile. | Raw upload, cleaned data, chart, report, PPT, and diagnostics object classes can be represented through artifact registry metadata. |
@@ -221,7 +221,36 @@ TASK-108 acceptance criteria:
 - `mark_failed` requires structured error metadata with at least a stable `error_code` and `user_message`.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
-### 4.7 TASK-110 Detail
+### 4.7 TASK-109 Detail
+
+TASK-109 inputs:
+
+- Web Frontend responsibility and Next.js technology selection from `docs/02_TECH_SPEC.md`.
+- Local frontend execution and no-install assumptions from `docs/06_LOCAL_DEVELOPMENT.md`.
+- Frontend quality gates and test timing from `docs/07_QUALITY_GATES.md` and `docs/08_TEST_STRATEGY.md`.
+- MVP API route and workflow conventions from `docs/10_API_CONTRACTS.md`.
+
+TASK-109 outputs:
+
+- `frontend/package.json`, `frontend/tsconfig.json`, `frontend/next.config.mjs`, and `frontend/next-env.d.ts`.
+- `frontend/app/layout.tsx`, `frontend/app/page.tsx`, and `frontend/app/globals.css`.
+- App Router pages for project list, project detail, datasets, analysis, reports, and PPT.
+- Presentation-only components under `frontend/components/`.
+- Feature namespace folders under `frontend/features/experiments/`, `frontend/features/datasets/`, `frontend/features/analysis/`, `frontend/features/reports/`, and `frontend/features/ppt/`.
+- `frontend/README.md` documenting the shell boundary.
+
+TASK-109 acceptance criteria:
+
+- The implementation does not install dependencies, create `node_modules`, create lock files, generate build artifacts, start a dev server, or modify backend business logic.
+- The shell is workspace-oriented and does not create a marketing landing page.
+- Placeholder UI remains concise and maps to MVP project list, project detail, dataset upload, analysis review, report preview/download, and PPT generation/download routes.
+- The shell does not implement real authentication, API calls, uploads, analysis, reporting, PPT generation, RAG, or artifact downloads.
+- `package.json` declares future `dev`, `build`, `lint`, and `typecheck` scripts without running installs.
+- Package JSON parses with Node when Node is available.
+- Typecheck and lint commands are skipped unless dependencies already exist without installation.
+- Unrelated untracked files such as `reports/` are not deleted or staged.
+
+### 4.8 TASK-110 Detail
 
 TASK-110 inputs:
 

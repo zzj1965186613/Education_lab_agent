@@ -166,6 +166,8 @@ Failure criteria:
 
 Frontend gates become enforceable only after frontend tooling is intentionally introduced in an approved implementation task. TASK-103 does not create a Node project, package manifest, or test files.
 
+TASK-109 adds a no-install frontend workspace shell. Until dependencies are installed in an approved task, the enforceable frontend check is package manifest parsing with Node when available. Typecheck, lint, build, and Playwright checks are skipped when `frontend/node_modules/` is absent.
+
 ### 5.1 TypeScript Checking Strategy
 
 Planned execution convention:

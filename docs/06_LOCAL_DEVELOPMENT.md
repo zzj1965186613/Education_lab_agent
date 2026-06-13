@@ -76,6 +76,13 @@ Current TASK-102 boundary:
 - No `npm install` is run.
 - No frontend UI code is created.
 
+TASK-109 frontend shell update:
+
+- `frontend/` now contains a minimal Next.js App Router scaffold and package manifest.
+- The shell is no-install: no `node_modules`, lock file, or build output is required or expected.
+- MVP workspace routes are static placeholders until API, auth, upload, analysis, report, and PPT tasks are implemented.
+- `npm run typecheck`, `npm run lint`, `npm run build`, and dev-server startup remain deferred until dependencies are intentionally installed in an approved task.
+
 ### 4.2 Backend
 
 Planned location:
