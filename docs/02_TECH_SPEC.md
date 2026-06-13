@@ -470,6 +470,22 @@ MVP Markdown knowledge sources use YAML frontmatter with consistent metadata key
 - Separate approved teaching knowledge from draft or experimental notes.
 - Keep a manual review path for knowledge updates.
 
+### 10.5 Knowledge Ingestion Foundation Baseline
+
+TASK-202 defines the initial dependency-free knowledge ingestion foundation in `backend/app/knowledge/`.
+
+The baseline:
+
+- Parses current Markdown knowledge files using simple `---` frontmatter and `key: value` metadata lines.
+- Validates the required metadata keys defined in the TASK-201 knowledge source convention.
+- Supports the statuses `approved`, `draft_review_required`, and `deprecated`.
+- Normalizes Markdown text for stable SHA-256 checksums across Windows and Unix line endings.
+- Chunks body content by semantic Markdown headings at level 2 and deeper.
+- Produces in-memory `KnowledgeDocument` and `KnowledgeChunk` records with source path, topic, experiment type, language, version, status, source type, checksum, section title, and chunk text metadata.
+- Rejects files outside the source root, non-Markdown files, missing or malformed frontmatter, unsupported status values, and empty content after frontmatter.
+
+The baseline does not create embeddings, write pgvector rows, connect to PostgreSQL, implement `/knowledge/search`, rank chunks, call agents, or generate experiment content. PostgreSQL persistence and vector indexing remain deferred to later RAG tasks.
+
 ## 11. Data Analysis Module Design
 
 The sample CSV format conventions, fixture manifest, future acceptance targets, and tolerance policy are defined in [11_SAMPLE_DATA_AND_FIT_BASELINE.md](11_SAMPLE_DATA_AND_FIT_BASELINE.md). That document is the TASK-106 source of truth for sample data and expected analysis baselines. This Tech Spec defines module responsibilities and computation boundaries.

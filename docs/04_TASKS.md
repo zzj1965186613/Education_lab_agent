@@ -409,7 +409,7 @@ TASK-114 acceptance criteria:
 | Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- | --- |
 | TASK-201 | Create MVP muon lifetime knowledge base content. | TASK-001. | 2 days | FR-003, FR-004, NFR-001, Tech Spec RAG source layout, TASK-106 sample data baseline. | Markdown knowledge source layout under `knowledge/` with experiment, physics, equipment, report-template, and PPT-template seed content. | Required muon lifetime, muon decay, cosmic-ray, exponential decay, statistics, equipment, report, and PPT template content exists with consistent metadata, semantic headings, review-source notes, and no RAG ingestion, embeddings, API, analysis, report, PPT, or frontend implementation. |
-| TASK-202 | Implement knowledge ingestion pipeline. | TASK-111, TASK-201. | 3 days | FR-003, FR-005, NFR-011, Tech Spec RAG chunking. | Ingestion workflow for knowledge documents and chunks. | Knowledge files are chunked semantically with metadata, version, checksum, and searchable records. |
+| TASK-202 | Implement knowledge ingestion pipeline. | TASK-111, TASK-201. | 3 days | FR-003, FR-005, NFR-011, Tech Spec RAG chunking, TASK-201 frontmatter convention. | `backend/app/knowledge/` dependency-free ingestion package, frontmatter parser, Markdown chunker, knowledge document/chunk models, in-memory repository, ingestion service, and unit tests. | Knowledge Markdown files are validated, checksummed, chunked by semantic headings, and stored as in-memory document/chunk records without embeddings, pgvector persistence, search API, agent generation, analysis, report, PPT, or frontend logic. |
 | TASK-203 | Implement RAG retrieval service. | TASK-202. | 3 days | FR-003, NFR-001, Tech Spec retrieval strategy. | Retrieval service and `/knowledge/search` behavior. | Query returns relevant chunks filtered by experiment type, topic, language, and version metadata. |
 | TASK-204 | Implement experiment project CRUD. | TASK-111, TASK-113. | 2 days | FR-001, FR-002, FR-016. | Experiment create, list, detail, and status update behavior. | Users can create and reopen a muon lifetime experiment project with prompt and status. |
 | TASK-205 | Implement Main Agent orchestration skeleton. | TASK-108, TASK-203, TASK-204. | 3 days | FR-002, FR-003, NFR-012, Tech Spec agent architecture. | Agent orchestration service and persisted generation metadata. | Main Agent retrieves knowledge before design generation and stores task plan and status. |
@@ -444,6 +444,40 @@ TASK-201 acceptance criteria:
 - TASK-201 remains content-only: no RAG ingestion, embeddings, knowledge search, API route, database persistence, frontend call, analysis logic, report generation, or PPT generation is implemented.
 - `reports/` contents are not staged or committed.
 - Validation passes with `rg --files knowledge`, `python -m compileall backend/app`, and `python -m unittest discover -s backend/tests`.
+
+### 5.2 TASK-202 Detail
+
+TASK-202 inputs:
+
+- RAG source layout, chunking strategy, and quality controls from `docs/02_TECH_SPEC.md`.
+- TASK-201 Markdown knowledge source files and frontmatter convention under `knowledge/`.
+- Database knowledge document/chunk field expectations from `backend/app/db/schema.py`.
+- Existing backend stdlib domain/repository/test patterns from Phase 1 foundation modules.
+
+TASK-202 outputs:
+
+- `backend/app/knowledge/__init__.py`, `backend/app/knowledge/frontmatter.py`, `backend/app/knowledge/markdown.py`, `backend/app/knowledge/models.py`, `backend/app/knowledge/repository.py`, and `backend/app/knowledge/ingestion.py`.
+- `backend/tests/test_knowledge_ingestion.py`.
+- Tech Spec clarification that TASK-202 creates records-only ingestion, with embeddings and pgvector persistence deferred.
+- Updated TASK-202 backlog entry and acceptance criteria.
+
+TASK-202 acceptance criteria:
+
+- The implementation uses only the Python standard library and does not install dependencies.
+- Frontmatter parsing supports the current simple `---` plus `key: value` metadata format without PyYAML or Markdown libraries.
+- Required metadata fields are validated: `title`, `topic`, `experiment_type`, `teaching_level`, `language`, `version`, `status`, and `source_type`.
+- Supported statuses are limited to `approved`, `draft_review_required`, and `deprecated`.
+- Ingestion rejects missing or malformed frontmatter, missing required metadata, unsupported status values, non-Markdown files, files outside `source_root`, and empty body content after frontmatter.
+- Checksums are SHA-256 digests of normalized Markdown content and are stable across LF and CRLF line endings.
+- Markdown body content is chunked by semantic headings at level 2 and deeper; frontmatter is never included in chunk text and empty chunks are skipped.
+- `KnowledgeDocument` and `KnowledgeChunk` models carry source path, topic, experiment type, language, version, status/source metadata, checksum or section text, and creation timestamps as appropriate for future persistence.
+- `KnowledgeIngestionService.ingest_file(path, source_root)` saves one document and its chunks to the repository and returns the `KnowledgeDocument`.
+- `KnowledgeIngestionService.ingest_directory(source_root)` ingests all Markdown files below the source root in deterministic path order.
+- `InMemoryKnowledgeRepository` supports `save_document`, `save_chunks`, `list_documents`, `list_chunks`, and `list_chunks_by_experiment`.
+- Unit tests cover valid frontmatter, missing frontmatter, missing metadata, unsupported status, single-file ingestion, full-directory ingestion, section-title preservation, chunk metadata, checksum stability, non-Markdown rejection, path escape rejection, and experiment filtering.
+- TASK-202 does not create embeddings, vector indexes, PostgreSQL persistence repositories, FastAPI endpoints, `/knowledge/search`, agent generation, analysis, report, PPT, or frontend API calls.
+- `reports/` contents are not staged or committed.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
 ## 6. Phase 2 - Data Upload and Analysis MVP
 
