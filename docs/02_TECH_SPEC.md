@@ -447,6 +447,8 @@ The following are not MVP requirements:
 | templates | report_template, ppt_courseware_template. |
 | rubrics | muon_lifetime_rubric and future scoring guides. |
 
+MVP Markdown knowledge sources use YAML frontmatter with consistent metadata keys: `title`, `topic`, `experiment_type`, `teaching_level`, `language`, `version`, `status`, and `source_type`. TASK-201 seed content may use `status: draft_review_required` until a physics instructor or knowledge curator approves it.
+
 ### 10.2 Chunking Strategy
 
 - Chunk by semantic section instead of arbitrary length.

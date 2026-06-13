@@ -408,13 +408,42 @@ TASK-114 acceptance criteria:
 
 | Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- | --- |
-| TASK-201 | Create MVP muon lifetime knowledge base content. | TASK-001. | 2 days | FR-003, FR-004, NFR-001, Tech Spec RAG source layout. | `knowledge/experiments/`, `knowledge/physics/`, `knowledge/equipment/`, `knowledge/templates/`. | Required muon lifetime, muon decay, statistics, equipment, report, and PPT template content exists and is reviewable. |
+| TASK-201 | Create MVP muon lifetime knowledge base content. | TASK-001. | 2 days | FR-003, FR-004, NFR-001, Tech Spec RAG source layout, TASK-106 sample data baseline. | Markdown knowledge source layout under `knowledge/` with experiment, physics, equipment, report-template, and PPT-template seed content. | Required muon lifetime, muon decay, cosmic-ray, exponential decay, statistics, equipment, report, and PPT template content exists with consistent metadata, semantic headings, review-source notes, and no RAG ingestion, embeddings, API, analysis, report, PPT, or frontend implementation. |
 | TASK-202 | Implement knowledge ingestion pipeline. | TASK-111, TASK-201. | 3 days | FR-003, FR-005, NFR-011, Tech Spec RAG chunking. | Ingestion workflow for knowledge documents and chunks. | Knowledge files are chunked semantically with metadata, version, checksum, and searchable records. |
 | TASK-203 | Implement RAG retrieval service. | TASK-202. | 3 days | FR-003, NFR-001, Tech Spec retrieval strategy. | Retrieval service and `/knowledge/search` behavior. | Query returns relevant chunks filtered by experiment type, topic, language, and version metadata. |
 | TASK-204 | Implement experiment project CRUD. | TASK-111, TASK-113. | 2 days | FR-001, FR-002, FR-016. | Experiment create, list, detail, and status update behavior. | Users can create and reopen a muon lifetime experiment project with prompt and status. |
 | TASK-205 | Implement Main Agent orchestration skeleton. | TASK-108, TASK-203, TASK-204. | 3 days | FR-002, FR-003, NFR-012, Tech Spec agent architecture. | Agent orchestration service and persisted generation metadata. | Main Agent retrieves knowledge before design generation and stores task plan and status. |
 | TASK-206 | Implement Experiment Design Agent output contract. | TASK-205. | 3 days | FR-004, FR-005, NFR-001. | Structured experiment design JSON and persistence. | Output contains objectives, principles, equipment, procedures, precautions, data-processing plan, error-analysis guidance, report outline, PPT outline, and knowledge refs. |
 | TASK-207 | Implement experiment design UI flow. | TASK-109, TASK-204, TASK-206. | 3 days | FR-002, FR-004, FR-016. | Project creation and generated design view. | User can request generation and inspect structured design content in the workspace. |
+
+### 5.1 TASK-201 Detail
+
+TASK-201 inputs:
+
+- Product requirements for grounded experiment design from `docs/01_PRD.md`.
+- RAG source layout, chunking, and quality controls from `docs/02_TECH_SPEC.md`.
+- Deterministic analysis and sample-data constraints from `docs/11_SAMPLE_DATA_AND_FIT_BASELINE.md`.
+- Existing task sequencing from this backlog.
+
+TASK-201 outputs:
+
+- `knowledge/README.md`.
+- `knowledge/experiments/muon_lifetime.md`.
+- `knowledge/physics/cosmic_rays.md`, `knowledge/physics/muon_decay.md`, `knowledge/physics/exponential_decay.md`, and `knowledge/physics/poisson_statistics.md`.
+- `knowledge/equipment/scintillator_detector.md`, `knowledge/equipment/photomultiplier_tube.md`, `knowledge/equipment/time_to_digital_converter.md`, and `knowledge/equipment/mugrid_system.md`.
+- `knowledge/templates/report_template.md` and `knowledge/templates/ppt_courseware_template.md`.
+- Minimal Tech Spec clarification for knowledge Markdown metadata.
+
+TASK-201 acceptance criteria:
+
+- Every Markdown source file uses consistent frontmatter keys: `title`, `topic`, `experiment_type`, `teaching_level`, `language`, `version`, `status`, and `source_type`.
+- Content uses semantic headings suitable for later section-based RAG chunking.
+- Content supports MVP generation of objectives, background principles, muon decay explanation, cosmic-ray context, exponential fit interpretation, Poisson uncertainty basics, equipment overview, procedure outline, data-processing guidance, common quality issues, report outline, and PPT courseware outline.
+- Unsupported apparatus-specific values are avoided or marked review required.
+- Relevant files include short references or review-source notes without copying long external passages.
+- TASK-201 remains content-only: no RAG ingestion, embeddings, knowledge search, API route, database persistence, frontend call, analysis logic, report generation, or PPT generation is implemented.
+- `reports/` contents are not staged or committed.
+- Validation passes with `rg --files knowledge`, `python -m compileall backend/app`, and `python -m unittest discover -s backend/tests`.
 
 ## 6. Phase 2 - Data Upload and Analysis MVP
 
