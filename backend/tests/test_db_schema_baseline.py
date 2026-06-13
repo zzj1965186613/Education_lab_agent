@@ -9,6 +9,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.app.artifacts.types import ArtifactStatus, ArtifactType  # noqa: E402
+from backend.app.audit.types import AuditAction, AuditTargetType  # noqa: E402
 from backend.app.db.constraints import USER_ROLES  # noqa: E402
 from backend.app.db.schema import INITIAL_MIGRATION, REQUIRED_COLUMNS, REQUIRED_TABLES  # noqa: E402
 from backend.app.jobs.types import JobStatus, JobType  # noqa: E402
@@ -99,6 +100,19 @@ class DatabaseSchemaBaselineTests(unittest.TestCase):
             with self.subTest(role=role):
                 self.assertIn(f"'{role}'", block)
 
+    def test_audit_enum_values_match_domain_types(self):
+        block = table_block(self.sql, "audit_logs")
+        for action in AuditAction:
+            with self.subTest(action=action.value):
+                self.assertIn(f"'{action.value}'", block)
+
+        for target_type in AuditTargetType:
+            with self.subTest(target_type=target_type.value):
+                self.assertIn(f"'{target_type.value}'", block)
+
+        self.assertIn("audit_logs_target_id_required_check", block)
+        self.assertIn("target_type = 'system' OR target_id IS NOT NULL", block)
+
     def test_checksum_and_storage_uri_constraints_exist(self):
         artifact_block = table_block(self.sql, "generated_artifacts")
 
@@ -146,4 +160,3 @@ class DatabaseSchemaBaselineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

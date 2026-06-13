@@ -303,9 +303,49 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     actor_id TEXT REFERENCES users(id) ON DELETE SET NULL,
     action TEXT NOT NULL,
     target_type TEXT NOT NULL,
-    target_id TEXT NOT NULL,
+    target_id TEXT,
+    experiment_id TEXT REFERENCES experiments(id) ON DELETE SET NULL,
+    dataset_id TEXT REFERENCES datasets(id) ON DELETE SET NULL,
+    job_id TEXT REFERENCES jobs(id) ON DELETE SET NULL,
+    artifact_id TEXT REFERENCES generated_artifacts(id) ON DELETE SET NULL,
+    request_id TEXT,
     metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT audit_logs_action_check CHECK (
+        action IN (
+            'auth.login_succeeded',
+            'auth.login_failed',
+            'experiment.created',
+            'experiment.updated',
+            'dataset.uploaded',
+            'dataset.validation_failed',
+            'job.created',
+            'job.canceled',
+            'job.succeeded',
+            'job.failed',
+            'artifact.created',
+            'artifact.downloaded',
+            'permission.denied',
+            'report.generated',
+            'ppt.generated'
+        )
+    ),
+    CONSTRAINT audit_logs_target_type_check CHECK (
+        target_type IN (
+            'user',
+            'experiment',
+            'dataset',
+            'job',
+            'analysis_job',
+            'generated_artifact',
+            'report',
+            'knowledge_document',
+            'system'
+        )
+    ),
+    CONSTRAINT audit_logs_target_id_required_check CHECK (
+        target_type = 'system' OR target_id IS NOT NULL
+    )
 );
 
 CREATE INDEX IF NOT EXISTS experiments_owner_id_idx ON experiments(owner_id);
@@ -315,4 +355,6 @@ CREATE INDEX IF NOT EXISTS jobs_status_idx ON jobs(status);
 CREATE INDEX IF NOT EXISTS generated_artifacts_experiment_id_idx ON generated_artifacts(experiment_id);
 CREATE INDEX IF NOT EXISTS generated_artifacts_job_id_idx ON generated_artifacts(job_id);
 CREATE INDEX IF NOT EXISTS knowledge_chunks_document_id_idx ON knowledge_chunks(document_id);
+CREATE INDEX IF NOT EXISTS audit_logs_actor_id_idx ON audit_logs(actor_id);
+CREATE INDEX IF NOT EXISTS audit_logs_experiment_id_idx ON audit_logs(experiment_id);
 CREATE INDEX IF NOT EXISTS audit_logs_target_idx ON audit_logs(target_type, target_id);

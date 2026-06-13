@@ -140,7 +140,7 @@ If an agent needs a value that is not present in the stored analysis output, it 
 | generated_artifacts | id, artifact_type, status, experiment_id, dataset_id, job_id, created_by, storage_uri, content_type, filename, byte_size, checksum_sha256, schema_version, template_version, source_artifact_ids_json, metadata_json, created_at, updated_at | Authoritative metadata registry for every stored or generated artifact. File bytes remain in object storage. |
 | knowledge_documents | id, source_path, title, topic, experiment_type, language, version, checksum, created_at, updated_at | Represents source knowledge files. |
 | knowledge_chunks | id, document_id, section_title, chunk_text, embedding, metadata_json, version, created_at, updated_at | Retrieval unit for RAG. |
-| audit_logs | id, actor_id, action, target_type, target_id, metadata_json, created_at | Required for upload, generation, download, permission, and administrative events. |
+| audit_logs | id, actor_id, action, target_type, target_id, experiment_id, dataset_id, job_id, artifact_id, request_id, metadata_json, created_at | Required for upload, generation, download, permission, job, auth, and administrative events. |
 
 ### 5.2 Relationships
 
@@ -155,7 +155,7 @@ If an agent needs a value that is not present in the stored analysis output, it 
 - A generated artifact may reference source artifacts to preserve provenance.
 - Reports and PPT generation records reference generated artifacts instead of storing file URIs directly.
 - Knowledge chunks belong to knowledge documents and are referenced by generated experiment design content.
-- Audit logs reference actors and target resources.
+- Audit logs reference actors, target resources, request context, and optional experiment, dataset, job, and artifact scope.
 
 ### 5.3 Database Schema Baseline
 
@@ -1014,6 +1014,21 @@ The baseline:
 - Allows system actor behavior only through explicit job-scoped system execution context.
 
 The baseline does not implement JWTs, sessions, cookies, OAuth, SSO, FastAPI login routes, PostgreSQL user repositories, tenant policy, worker execution, or frontend auth flows.
+
+### 15.8 Operational Event Log Foundation Baseline
+
+TASK-114 defines the initial standard-library operational event log foundation in `backend/app/audit/`.
+
+The baseline:
+
+- Defines known MVP event actions for login success/failure, experiment changes, dataset upload/validation failure, job lifecycle changes, artifact creation/download, permission denial, report generation, and PPT generation.
+- Defines target types for user, experiment, dataset, job, analysis job, generated artifact, report, knowledge document, and system-level events.
+- Uses an `AuditEvent` domain model aligned with the `audit_logs` schema fields: event ID, actor, action, target, scoped experiment/dataset/job/artifact IDs, request ID, metadata, and creation timestamp.
+- Rejects unknown actions or target types, missing target IDs for non-system events, non-dict metadata, and metadata keys that look like secrets.
+- Provides a repository protocol plus in-memory repository for tests and early service validation only.
+- Provides service helpers for permission-denied, job, and artifact-download events without coupling directly to auth, jobs, artifacts, FastAPI, or database persistence.
+
+The baseline does not implement audit API endpoints, PostgreSQL-backed audit repositories, admin audit search/reporting UI, retention policy enforcement, tenant-level audit isolation, worker execution, or automatic integration into auth/job/artifact services. Searchable audit administration remains deferred to Phase 4.
 
 ## 16. Cross-Cutting Technical Requirements
 

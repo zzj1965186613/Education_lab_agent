@@ -42,7 +42,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model, RBAC roles, API ID conventions, Artifact Registry foundation, Job System foundation. | SQL migration baseline, schema metadata module, static schema tests, and reports ignore rule. | Reviewable PostgreSQL SQL covers users, experiments, experiment participants, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and audit logs with key constraints, without connecting to a database or implementing persistence. |
 | TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | `backend/app/storage/` provider-neutral interface, object key validation, object key builders, local test/development provider, checksum helpers, and storage unit tests. | Raw uploads, cleaned data, charts, reports, PPT files, and diagnostics can be stored and addressed through strict relative object keys without MinIO/S3 integration, API endpoints, database persistence, or Artifact Registry coupling. |
 | TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix, API auth contract, database users schema. | `backend/app/auth/` stdlib auth package, password hashing helpers, in-memory user repository, auth service, permission service, schema alignment for `password_hash`, and auth/RBAC unit tests. | Users can be created and password-authenticated through local service code; MVP roles and deferred roles are represented; project owner, participant, artifact download, and narrow system context checks follow the MVP RBAC matrix without JWTs, API routes, database persistence, or frontend behavior. |
-| TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control. | Append-only event records for upload, generation request, download, and permission-sensitive actions. | MVP event logging exists for troubleshooting and traceability; searchable admin audit reporting remains deferred to Phase 4. |
+| TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control, Tech Spec audit log baseline. | `backend/app/audit/` domain package, event action and target type enums, audit event model, repository protocol, in-memory repository, audit service helpers, schema alignment, and unit tests. | MVP event logging exists for troubleshooting and traceability with stdlib-only validation and tests; no audit API, database persistence repository, admin UI, worker integration, RAG, analysis, report, PPT, or frontend logic is implemented; searchable admin audit reporting remains deferred to Phase 4. |
 
 ### 4.1 TASK-103 Detail
 
@@ -370,6 +370,37 @@ TASK-113 acceptance criteria:
 - `AuthService` supports `create_user`, `authenticate_with_password`, and `get_user`.
 - `PermissionService` supports `can_access_experiment`, `can_perform`, and `require_permission`.
 - Permission behavior covers project owner access, teaching assistant participant access, non-participant denial, student denial, artifact download authorization through project access and artifact availability, and narrow explicit system execution context.
+- `reports/` contents are not staged or committed.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 4.12 TASK-114 Detail
+
+TASK-114 inputs:
+
+- Operational event and audit requirements from `docs/02_TECH_SPEC.md`.
+- MVP permission-sensitive boundaries from `docs/09_RBAC_PERMISSION_MATRIX.md`.
+- API audit expectations from `docs/10_API_CONTRACTS.md`.
+- Static audit log schema baseline from `backend/app/db/`.
+- Existing stdlib service patterns from `backend/app/auth/`, `backend/app/jobs/`, and `backend/app/artifacts/`.
+
+TASK-114 outputs:
+
+- `backend/app/audit/__init__.py`, `backend/app/audit/types.py`, `backend/app/audit/models.py`, `backend/app/audit/repository.py`, and `backend/app/audit/service.py`.
+- `backend/tests/test_audit_log.py`.
+- Static audit log schema alignment in `backend/app/db/schema.py` and `backend/app/db/migrations/001_initial_schema.sql`.
+- Tech Spec note documenting the operational event log foundation boundary.
+
+TASK-114 acceptance criteria:
+
+- The implementation uses only the Python standard library.
+- No dependency is installed and no FastAPI audit endpoint, PostgreSQL connection, database persistence repository, audit admin/search UI, worker execution, RAG, analysis, report, PPT, or frontend API call is introduced.
+- Event actions include login success/failure, experiment create/update, dataset upload/validation failure, job create/cancel/succeed/fail, artifact create/download, permission denial, report generation, and PPT generation.
+- Target types include user, experiment, dataset, job, analysis job, generated artifact, report, knowledge document, and system.
+- `AuditEvent` includes `id`, `actor_id`, `action`, `target_type`, `target_id`, `experiment_id`, `dataset_id`, `job_id`, `artifact_id`, `request_id`, `metadata`, and `created_at`.
+- Validation rejects unknown actions, unknown target types, missing target IDs for non-system events, non-dict metadata, unset or malformed IDs, and secret-like metadata keys.
+- The in-memory repository is explicitly for tests and early validation only and preserves insertion order for list methods.
+- `AuditLogService` supports generic event recording plus helpers for permission-denied, job, and artifact-download events.
+- Unit tests cover valid event creation, invalid action/target types, target ID rules, secret metadata protection, repository conflicts, list queries, serialization, and service helper behavior.
 - `reports/` contents are not staged or committed.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
