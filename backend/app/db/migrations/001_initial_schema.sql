@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL,
     institution TEXT,
     auth_provider TEXT,
+    password_hash TEXT NOT NULL CHECK (length(trim(password_hash)) > 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT users_role_check CHECK (
@@ -315,4 +316,3 @@ CREATE INDEX IF NOT EXISTS generated_artifacts_experiment_id_idx ON generated_ar
 CREATE INDEX IF NOT EXISTS generated_artifacts_job_id_idx ON generated_artifacts(job_id);
 CREATE INDEX IF NOT EXISTS knowledge_chunks_document_id_idx ON knowledge_chunks(document_id);
 CREATE INDEX IF NOT EXISTS audit_logs_target_idx ON audit_logs(target_type, target_id);
-

@@ -18,6 +18,7 @@ REQUIRED_COLUMNS = {
         "role",
         "institution",
         "auth_provider",
+        "password_hash",
         "created_at",
         "updated_at",
     ),
@@ -154,4 +155,3 @@ REQUIRED_COLUMNS = {
         "created_at",
     ),
 }
-

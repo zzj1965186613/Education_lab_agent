@@ -130,7 +130,7 @@ If an agent needs a value that is not present in the stored analysis output, it 
 
 | Entity | Key Fields | Notes |
 | --- | --- | --- |
-| users | id, email, name, role, institution, auth_provider, created_at, updated_at | MVP-enabled roles are `instructor` and `teaching_assistant`. `student`, `lab_administrator`, `knowledge_curator`, and `system_administrator` are reserved or deferred until explicitly activated. |
+| users | id, email, name, role, institution, auth_provider, password_hash, created_at, updated_at | MVP-enabled roles are `instructor` and `teaching_assistant`. `student`, `lab_administrator`, `knowledge_curator`, and `system_administrator` are reserved or deferred until explicitly activated. `password_hash` stores local MVP password credentials only; no plaintext passwords are stored. |
 | experiments | id, owner_id, title, experiment_type, status, input_prompt, generated_design_json, knowledge_refs_json, created_at, updated_at | Stores the project-level experiment package. |
 | experiment_participants | id, experiment_id, user_id, role, access_level, added_by, created_at | MVP project membership table for instructor and teaching assistant participants. Student membership is deferred. |
 | datasets | id, experiment_id, uploader_id, filename, file_uri, cleaned_file_uri, schema_json, row_count, analysis_status, created_at, updated_at | Tracks raw and cleaned dataset files. |
@@ -998,6 +998,22 @@ Agents and workers must never bypass permission boundaries.
 - Workers must re-check that referenced experiments, datasets, and artifacts still match the job scope before producing outputs.
 - Agents must pass artifact IDs and job IDs, not raw storage URIs.
 - System actor permissions are limited to the expected outputs of the assigned job.
+
+### 15.7 Auth and RBAC Foundation Baseline
+
+TASK-113 defines the initial standard-library authentication and permission foundation in `backend/app/auth/`.
+
+The baseline:
+
+- Uses PBKDF2-HMAC-SHA256 password hashing with per-password salts and constant-time verification.
+- Provides an in-memory user repository for tests and early service validation only.
+- Defines `instructor` and `teaching_assistant` as MVP-enabled roles.
+- Represents `student`, `lab_administrator`, `knowledge_curator`, and `system_administrator` while denying MVP operations unless future tasks explicitly activate them.
+- Enforces project owner and project participant access checks for project-scoped resources.
+- Requires generated artifact downloads to pass project access and artifact availability checks before storage resolution.
+- Allows system actor behavior only through explicit job-scoped system execution context.
+
+The baseline does not implement JWTs, sessions, cookies, OAuth, SSO, FastAPI login routes, PostgreSQL user repositories, tenant policy, worker execution, or frontend auth flows.
 
 ## 16. Cross-Cutting Technical Requirements
 

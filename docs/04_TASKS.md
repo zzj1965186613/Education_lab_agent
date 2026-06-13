@@ -41,7 +41,7 @@ Use [01_PRD.md](01_PRD.md) for product requirements, [02_TECH_SPEC.md](02_TECH_S
 | TASK-110 | Establish backend API shell. | TASK-101, TASK-103, TASK-105. | 2 days | FR-001, FR-016, Tech Spec Backend API, API contract conventions. | `backend/app/main.py`, API/core package shell, optional FastAPI app factory, `/api/v1/health` contract, config defaults, base error response helper, backend README, and stdlib tests. | Backend shell imports and tests pass without installing dependencies; FastAPI is used only if already available; health and error helpers exist; no database, auth, business endpoints, workers, RAG, analysis, report, PPT, or frontend implementation is introduced. |
 | TASK-111 | Implement database schema baseline. | TASK-107, TASK-108, TASK-110. | 2 days | FR-001, FR-015, FR-016, Tech Spec Data Model, RBAC roles, API ID conventions, Artifact Registry foundation, Job System foundation. | SQL migration baseline, schema metadata module, static schema tests, and reports ignore rule. | Reviewable PostgreSQL SQL covers users, experiments, experiment participants, datasets, jobs, analysis jobs, reports, generated artifacts, knowledge documents, knowledge chunks, and audit logs with key constraints, without connecting to a database or implementing persistence. |
 | TASK-112 | Implement object storage abstraction. | TASK-107, TASK-110. | 2 days | FR-006, FR-011, FR-013, FR-014, FR-015, Tech Spec File Storage Design. | `backend/app/storage/` provider-neutral interface, object key validation, object key builders, local test/development provider, checksum helpers, and storage unit tests. | Raw uploads, cleaned data, charts, reports, PPT files, and diagnostics can be stored and addressed through strict relative object keys without MinIO/S3 integration, API endpoints, database persistence, or Artifact Registry coupling. |
-| TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix. | Auth endpoints, user model integration, role checks. | Users can authenticate and access only permitted project resources according to the MVP permission matrix. |
+| TASK-113 | Implement basic authentication and MVP role checks. | TASK-104, TASK-111. | 3 days | FR-001, NFR-004, MVP RBAC matrix, API auth contract, database users schema. | `backend/app/auth/` stdlib auth package, password hashing helpers, in-memory user repository, auth service, permission service, schema alignment for `password_hash`, and auth/RBAC unit tests. | Users can be created and password-authenticated through local service code; MVP roles and deferred roles are represented; project owner, participant, artifact download, and narrow system context checks follow the MVP RBAC matrix without JWTs, API routes, database persistence, or frontend behavior. |
 | TASK-114 | Implement minimal operational event log baseline. | TASK-111, TASK-113. | 1.5 days | FR-019, NFR-009, Architecture Review scope control. | Append-only event records for upload, generation request, download, and permission-sensitive actions. | MVP event logging exists for troubleshooting and traceability; searchable admin audit reporting remains deferred to Phase 4. |
 
 ### 4.1 TASK-103 Detail
@@ -338,6 +338,38 @@ TASK-112 acceptance criteria:
 - The local provider requires a caller-supplied root directory, creates parent directories as needed, and prevents resolved object paths from escaping that root.
 - `put_bytes` and `stat` return `ObjectMetadata`, and checksums are SHA-256 hex digests.
 - Unit tests cover key validation, checksum correctness, local put/get/stat/exists/delete behavior, and root-escape prevention.
+- `reports/` contents are not staged or committed.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 4.11 TASK-113 Detail
+
+TASK-113 inputs:
+
+- MVP role, project boundary, artifact download, and system actor rules from `docs/09_RBAC_PERMISSION_MATRIX.md`.
+- Auth endpoint expectations and error behavior from `docs/10_API_CONTRACTS.md`.
+- Authorization contract rules and user data model from `docs/02_TECH_SPEC.md`.
+- Static database schema baseline from `backend/app/db/`.
+- Existing backend shell error/config boundaries from `backend/app/core/`.
+
+TASK-113 outputs:
+
+- `backend/app/auth/__init__.py`, `backend/app/auth/types.py`, `backend/app/auth/models.py`, `backend/app/auth/passwords.py`, `backend/app/auth/repository.py`, `backend/app/auth/service.py`, and `backend/app/auth/permissions.py`.
+- `backend/tests/test_auth_rbac.py`.
+- Static users schema alignment for local password hash storage.
+- Tech Spec note documenting the auth/RBAC foundation boundary.
+
+TASK-113 acceptance criteria:
+
+- The implementation uses only the Python standard library.
+- No dependency is installed and no JWT, session, cookie, OAuth, SSO, FastAPI auth route, PostgreSQL connection, database persistence repository, worker execution, RAG, analysis, report, PPT, frontend API call, or tenant policy is introduced.
+- MVP-enabled roles are `instructor` and `teaching_assistant`.
+- Deferred or reserved roles `student`, `lab_administrator`, `knowledge_curator`, and `system_administrator` are represented but denied MVP operations.
+- `User` includes `id`, `email`, `name`, `role`, `institution`, `auth_provider`, `password_hash`, `created_at`, and `updated_at`.
+- Password hashes use per-password salts, are not plaintext, and are verified with constant-time comparison.
+- The in-memory repository is explicitly for tests and early validation only.
+- `AuthService` supports `create_user`, `authenticate_with_password`, and `get_user`.
+- `PermissionService` supports `can_access_experiment`, `can_perform`, and `require_permission`.
+- Permission behavior covers project owner access, teaching assistant participant access, non-participant denial, student denial, artifact download authorization through project access and artifact availability, and narrow explicit system execution context.
 - `reports/` contents are not staged or committed.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
