@@ -486,6 +486,22 @@ The baseline:
 
 The baseline does not create embeddings, write pgvector rows, connect to PostgreSQL, implement `/knowledge/search`, rank chunks, call agents, or generate experiment content. PostgreSQL persistence and vector indexing remain deferred to later RAG tasks.
 
+### 10.6 Retrieval Foundation Baseline
+
+TASK-203 defines the initial dependency-free retrieval foundation in `backend/app/rag/`.
+
+The baseline:
+
+- Retrieves from existing `KnowledgeChunk` records through the knowledge repository protocol.
+- Supports `RetrievalQuery` filters for `experiment_type`, `topic`, `language`, `version`, and `allowed_statuses`.
+- Uses deterministic keyword scoring with case normalization, token matching, phrase boost, and section/title/topic metadata boosts.
+- Sorts tied results stably by score, source path, section title, and chunk ID.
+- Returns `RetrievalResult` records with preserved chunk text plus `KnowledgeRef` citation data containing chunk ID, source path, section title, and version.
+- Rejects empty text queries unless filter-only retrieval is explicitly enabled and at least one metadata filter is supplied.
+- Defaults to `approved` knowledge only. `draft_review_required` content is returned only when explicitly included in `allowed_statuses`; future production generation should require approved content once curation exists.
+
+The baseline does not create embeddings, write pgvector rows, connect to PostgreSQL, implement `/knowledge/search`, call LLMs or agents, or generate experiment, analysis, report, PPT, or frontend content. Vector ranking, database persistence, API integration, and generation quality gates remain deferred.
+
 ## 11. Data Analysis Module Design
 
 The sample CSV format conventions, fixture manifest, future acceptance targets, and tolerance policy are defined in [11_SAMPLE_DATA_AND_FIT_BASELINE.md](11_SAMPLE_DATA_AND_FIT_BASELINE.md). That document is the TASK-106 source of truth for sample data and expected analysis baselines. This Tech Spec defines module responsibilities and computation boundaries.

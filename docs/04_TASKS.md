@@ -410,7 +410,7 @@ TASK-114 acceptance criteria:
 | --- | --- | --- | --- | --- | --- | --- |
 | TASK-201 | Create MVP muon lifetime knowledge base content. | TASK-001. | 2 days | FR-003, FR-004, NFR-001, Tech Spec RAG source layout, TASK-106 sample data baseline. | Markdown knowledge source layout under `knowledge/` with experiment, physics, equipment, report-template, and PPT-template seed content. | Required muon lifetime, muon decay, cosmic-ray, exponential decay, statistics, equipment, report, and PPT template content exists with consistent metadata, semantic headings, review-source notes, and no RAG ingestion, embeddings, API, analysis, report, PPT, or frontend implementation. |
 | TASK-202 | Implement knowledge ingestion pipeline. | TASK-111, TASK-201. | 3 days | FR-003, FR-005, NFR-011, Tech Spec RAG chunking, TASK-201 frontmatter convention. | `backend/app/knowledge/` dependency-free ingestion package, frontmatter parser, Markdown chunker, knowledge document/chunk models, in-memory repository, ingestion service, and unit tests. | Knowledge Markdown files are validated, checksummed, chunked by semantic headings, and stored as in-memory document/chunk records without embeddings, pgvector persistence, search API, agent generation, analysis, report, PPT, or frontend logic. |
-| TASK-203 | Implement RAG retrieval service. | TASK-202. | 3 days | FR-003, NFR-001, Tech Spec retrieval strategy. | Retrieval service and `/knowledge/search` behavior. | Query returns relevant chunks filtered by experiment type, topic, language, and version metadata. |
+| TASK-203 | Implement RAG retrieval service foundation. | TASK-202. | 3 days | FR-003, NFR-001, Tech Spec retrieval strategy, TASK-202 knowledge chunk records. | Dependency-free `backend/app/rag/` retrieval models, keyword scoring, repository-backed retrieval service, citation-ready knowledge refs, and unit tests. | Queries return relevant chunks filtered by experiment type, topic, language, version, and allowed status metadata; draft content is explicit opt-in; no `/knowledge/search`, embeddings, pgvector, database persistence, agents, analysis, report, PPT, or frontend logic is introduced. |
 | TASK-204 | Implement experiment project CRUD. | TASK-111, TASK-113. | 2 days | FR-001, FR-002, FR-016. | Experiment create, list, detail, and status update behavior. | Users can create and reopen a muon lifetime experiment project with prompt and status. |
 | TASK-205 | Implement Main Agent orchestration skeleton. | TASK-108, TASK-203, TASK-204. | 3 days | FR-002, FR-003, NFR-012, Tech Spec agent architecture. | Agent orchestration service and persisted generation metadata. | Main Agent retrieves knowledge before design generation and stores task plan and status. |
 | TASK-206 | Implement Experiment Design Agent output contract. | TASK-205. | 3 days | FR-004, FR-005, NFR-001. | Structured experiment design JSON and persistence. | Output contains objectives, principles, equipment, procedures, precautions, data-processing plan, error-analysis guidance, report outline, PPT outline, and knowledge refs. |
@@ -476,6 +476,38 @@ TASK-202 acceptance criteria:
 - `InMemoryKnowledgeRepository` supports `save_document`, `save_chunks`, `list_documents`, `list_chunks`, and `list_chunks_by_experiment`.
 - Unit tests cover valid frontmatter, missing frontmatter, missing metadata, unsupported status, single-file ingestion, full-directory ingestion, section-title preservation, chunk metadata, checksum stability, non-Markdown rejection, path escape rejection, and experiment filtering.
 - TASK-202 does not create embeddings, vector indexes, PostgreSQL persistence repositories, FastAPI endpoints, `/knowledge/search`, agent generation, analysis, report, PPT, or frontend API calls.
+- `reports/` contents are not staged or committed.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 5.3 TASK-203 Detail
+
+TASK-203 inputs:
+
+- Retrieval strategy and quality controls from `docs/02_TECH_SPEC.md`.
+- API contract boundary from `docs/10_API_CONTRACTS.md`, with `/knowledge/search` remaining unimplemented in this task.
+- Knowledge source layout and metadata conventions from `knowledge/README.md`.
+- `KnowledgeChunk`, `KnowledgeRepository`, and ingestion behavior from `backend/app/knowledge/`.
+
+TASK-203 outputs:
+
+- `backend/app/rag/__init__.py`, `backend/app/rag/models.py`, `backend/app/rag/scoring.py`, and `backend/app/rag/service.py`.
+- `backend/tests/test_rag_retrieval.py`.
+- Tech Spec clarification for the dependency-free retrieval baseline.
+- Updated TASK-203 backlog entry and acceptance criteria.
+
+TASK-203 acceptance criteria:
+
+- The implementation uses only the Python standard library and does not install dependencies.
+- `RetrievalQuery` supports `query_text`, `experiment_type`, `topic`, `language`, `version`, `allowed_statuses`, and `top_k`.
+- Empty `query_text` is rejected unless filter-only retrieval is explicitly allowed and a metadata filter is supplied.
+- `top_k` must be a positive integer.
+- Metadata filtering supports experiment type, topic, language, version, and status.
+- `draft_review_required` chunks are not returned by default and require explicit inclusion in `allowed_statuses`.
+- Keyword scoring normalizes case, tokenizes query and chunk text, counts exact term matches, boosts exact query phrases, and boosts section/title/topic metadata matches.
+- Tied scores sort deterministically by source path, section title, and chunk ID.
+- `RetrievalResult` preserves the original chunk text and includes `KnowledgeRef` data with chunk ID, source path, section title, and version.
+- Unit tests cover relevant muon lifetime retrieval, experiment type filter, topic filter, language filter, status filter, `top_k`, empty query validation, stable tied score ordering, knowledge refs, draft handling, and chunk-text preservation.
+- TASK-203 does not create embeddings, pgvector indexes, PostgreSQL persistence repositories, FastAPI endpoints, `/knowledge/search`, LLM/agent generation, analysis, report, PPT, worker, or frontend logic.
 - `reports/` contents are not staged or committed.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
