@@ -1,4 +1,8 @@
-"""Experiment project enum definitions."""
+"""Experiment project enum definitions.
+
+These values mirror the MVP experiment project fields documented in
+``docs/02_TECH_SPEC.md``.
+"""
 
 from enum import Enum
 
@@ -26,3 +30,5 @@ TERMINAL_EXPERIMENT_STATUSES = frozenset(
         ExperimentStatus.FAILED,
     }
 )
+
+REOPENABLE_EXPERIMENT_STATUSES = TERMINAL_EXPERIMENT_STATUSES

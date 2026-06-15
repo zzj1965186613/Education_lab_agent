@@ -14,12 +14,21 @@ from .service import (
     ExperimentService,
     ExperimentStateTransitionError,
 )
-from .types import ExperimentStatus, ExperimentType
+from .types import ExperimentStatus, ExperimentType, REOPENABLE_EXPERIMENT_STATUSES
+
+ExperimentProject = Experiment
+ExperimentProjectConflictError = ExperimentConflictError
+ExperimentProjectNotFoundError = ExperimentNotFoundError
+ExperimentProjectRepository = ExperimentRepository
 
 __all__ = [
     "Experiment",
     "ExperimentConflictError",
     "ExperimentNotFoundError",
+    "ExperimentProject",
+    "ExperimentProjectConflictError",
+    "ExperimentProjectNotFoundError",
+    "ExperimentProjectRepository",
     "ExperimentProjectService",
     "ExperimentProjectStateTransitionError",
     "ExperimentRepository",
@@ -30,4 +39,5 @@ __all__ = [
     "ExperimentValidationError",
     "InMemoryExperimentProjectRepository",
     "InMemoryExperimentRepository",
+    "REOPENABLE_EXPERIMENT_STATUSES",
 ]

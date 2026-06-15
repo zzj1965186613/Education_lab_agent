@@ -33,6 +33,9 @@ class ExperimentRepository(Protocol):
     def list_by_owner(self, owner_id: str) -> list[Experiment]:
         """List experiment projects owned by a user."""
 
+    def list_accessible_to(self, user_id: str) -> list[Experiment]:
+        """List projects where the user is owner or participant."""
+
 
 class InMemoryExperimentRepository:
     """In-memory repository for unit tests and early service validation."""
@@ -68,6 +71,13 @@ class InMemoryExperimentRepository:
             experiment
             for experiment in self._experiments.values()
             if experiment.owner_id == owner_id
+        ]
+
+    def list_accessible_to(self, user_id: str) -> list[Experiment]:
+        return [
+            experiment
+            for experiment in self._experiments.values()
+            if experiment.can_be_accessed_by(user_id)
         ]
 
 
