@@ -499,6 +499,7 @@ The baseline:
 - Returns `RetrievalResult` records with preserved chunk text plus `KnowledgeRef` citation data containing chunk ID, source path, section title, and version.
 - Rejects empty text queries unless filter-only retrieval is explicitly enabled and at least one metadata filter is supplied.
 - Defaults to `approved` knowledge only. `draft_review_required` content is returned only when explicitly included in `allowed_statuses`; future production generation should require approved content once curation exists.
+- Provides `build_development_draft_retrieval_query` as an explicit draft-only helper for development seed workflows. This helper must not be used for production or reviewed generation, and outputs grounded in its results must remain review-required.
 
 The baseline does not create embeddings, write pgvector rows, connect to PostgreSQL, implement `/knowledge/search`, call LLMs or agents, or generate experiment, analysis, report, PPT, or frontend content. Vector ranking, database persistence, API integration, and generation quality gates remain deferred.
 

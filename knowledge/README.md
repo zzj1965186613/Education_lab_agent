@@ -28,6 +28,14 @@ Each Markdown file uses the same frontmatter keys:
 
 `status: draft_review_required` means the content is suitable as an MVP seed but should still be reviewed by a physics instructor or knowledge curator before being treated as an approved institutional source.
 
+## RAG Status Strategy
+
+Production and reviewed generation paths must retrieve only `approved` knowledge. The RAG `RetrievalQuery` default enforces this by allowing only the `approved` status.
+
+Development seed workflows may explicitly use `build_development_draft_retrieval_query` to retrieve `draft_review_required` chunks. Any design, report, or PPT content grounded in draft knowledge must remain review-required and must not be treated as approved teaching material.
+
+Do not change these seed files to `approved` without a separate human review task. Future TASK-205 and TASK-206 callers should use the default approved-only query for reviewed generation and the development draft helper only when producing internal draft outputs.
+
 ## Source Layout
 
 | Directory | Purpose |

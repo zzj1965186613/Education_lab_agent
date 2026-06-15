@@ -9,6 +9,7 @@ from backend.app.knowledge import ALLOWED_STATUSES
 
 
 DEFAULT_ALLOWED_STATUSES = ("approved",)
+DRAFT_REVIEW_REQUIRED_STATUSES = ("draft_review_required",)
 
 
 class RetrievalValidationError(ValueError):
@@ -119,6 +120,34 @@ class RetrievalResult:
             "metadata": dict(self.metadata),
             "knowledge_ref": self.knowledge_ref.to_dict(),
         }
+
+
+def build_development_draft_retrieval_query(
+    *,
+    query_text: str = "",
+    experiment_type: str | None = None,
+    topic: str | None = None,
+    language: str | None = None,
+    version: str | None = None,
+    top_k: int = 5,
+    allow_filter_only: bool = False,
+) -> RetrievalQuery:
+    """Build an explicit draft-only query for development seed workflows.
+
+    This helper must not be used for production or reviewed generation paths.
+    Outputs grounded in draft knowledge remain review-required.
+    """
+
+    return RetrievalQuery(
+        query_text=query_text,
+        experiment_type=experiment_type,
+        topic=topic,
+        language=language,
+        version=version,
+        allowed_statuses=DRAFT_REVIEW_REQUIRED_STATUSES,
+        top_k=top_k,
+        allow_filter_only=allow_filter_only,
+    )
 
 
 def _validate_required_string(field_name: str, value: str) -> None:

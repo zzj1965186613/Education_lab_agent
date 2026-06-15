@@ -1058,6 +1058,12 @@ Query fields:
 - `page`
 - `page_size`
 
+Status policy:
+
+- The MVP public API searches `approved` knowledge only.
+- Draft seed retrieval is an internal development workflow using `build_development_draft_retrieval_query`; it is not exposed as a public status selector.
+- Outputs grounded in `draft_review_required` knowledge must remain review-required and must not be presented as approved teaching material.
+
 Response fields:
 
 - Paginated list of:

@@ -8,7 +8,14 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.app.knowledge import InMemoryKnowledgeRepository, KnowledgeChunk, KnowledgeIngestionService  # noqa: E402
-from backend.app.rag import RagRetrievalService, RetrievalQuery, RetrievalValidationError  # noqa: E402
+from backend.app.rag import (  # noqa: E402
+    DEFAULT_ALLOWED_STATUSES,
+    DRAFT_REVIEW_REQUIRED_STATUSES,
+    RagRetrievalService,
+    RetrievalQuery,
+    RetrievalValidationError,
+    build_development_draft_retrieval_query,
+)
 
 
 def make_chunk(
@@ -151,6 +158,63 @@ class RagRetrievalTests(unittest.TestCase):
         self.assertEqual([], default_results)
         self.assertGreater(len(draft_results), 0)
         self.assertTrue(all(result.metadata["status"] == "draft_review_required" for result in draft_results))
+
+    def test_default_status_policy_is_approved_only(self):
+        query = RetrievalQuery(query_text="muon lifetime")
+
+        self.assertEqual(("approved",), DEFAULT_ALLOWED_STATUSES)
+        self.assertEqual(DEFAULT_ALLOWED_STATUSES, query.allowed_statuses)
+        self.assertFalse(query.includes_draft_review_required)
+
+    def test_development_draft_helper_is_explicit_draft_only(self):
+        service = service_with_current_knowledge()
+        query = build_development_draft_retrieval_query(
+            query_text="muon lifetime",
+            experiment_type="muon_lifetime",
+            top_k=3,
+        )
+
+        results = service.retrieve(query)
+
+        self.assertEqual(DRAFT_REVIEW_REQUIRED_STATUSES, query.allowed_statuses)
+        self.assertTrue(query.includes_draft_review_required)
+        self.assertGreater(len(results), 0)
+        self.assertTrue(all(result.metadata["status"] == "draft_review_required" for result in results))
+
+    def test_development_draft_helper_preserves_knowledge_refs(self):
+        service = service_with_current_knowledge()
+        query = build_development_draft_retrieval_query(
+            query_text="muon",
+            experiment_type="muon_lifetime",
+            top_k=1,
+        )
+
+        result = service.retrieve(query)[0]
+
+        self.assertEqual(result.chunk_id, result.knowledge_ref.knowledge_chunk_id)
+        self.assertEqual(result.source_path, result.knowledge_ref.source_path)
+        self.assertEqual(result.section_title, result.knowledge_ref.section_title)
+        self.assertEqual(result.metadata["version"], result.knowledge_ref.version)
+
+    def test_development_draft_helper_filters_out_approved_chunks(self):
+        service = service_with_chunks(
+            [
+                make_chunk("chunk_approved", "knowledge/approved.md", "Approved", "Shared muon lifetime text."),
+                make_chunk(
+                    "chunk_draft",
+                    "knowledge/draft.md",
+                    "Draft",
+                    "Shared muon lifetime text.",
+                    status="draft_review_required",
+                ),
+            ]
+        )
+
+        default_results = service.retrieve(RetrievalQuery(query_text="shared"))
+        draft_results = service.retrieve(build_development_draft_retrieval_query(query_text="shared"))
+
+        self.assertEqual(["approved"], [result.metadata["status"] for result in default_results])
+        self.assertEqual(["draft_review_required"], [result.metadata["status"] for result in draft_results])
 
     def test_top_k_limits_results(self):
         service = service_with_current_knowledge()
