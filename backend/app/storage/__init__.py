@@ -4,6 +4,8 @@ from .checksum import sha256_bytes, sha256_file
 from .keys import (
     ObjectKeyValidationError,
     analysis_chart_key,
+    analysis_diagnostics_key,
+    analysis_result_key,
     cleaned_dataset_key,
     ppt_key,
     raw_dataset_key,
@@ -23,6 +25,8 @@ __all__ = [
     "ObjectStorageError",
     "ObjectStorageProvider",
     "analysis_chart_key",
+    "analysis_diagnostics_key",
+    "analysis_result_key",
     "cleaned_dataset_key",
     "ppt_key",
     "raw_dataset_key",

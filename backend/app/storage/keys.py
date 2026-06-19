@@ -102,6 +102,24 @@ def analysis_chart_key(experiment_id: str, analysis_job_id: str, chart_name: str
     )
 
 
+def analysis_result_key(experiment_id: str, analysis_job_id: str) -> str:
+    return validate_object_key(
+        "experiments/{experiment_id}/analysis/{analysis_job_id}/analysis_result.json".format(
+            experiment_id=_validate_object_key_part("experiment_id", experiment_id),
+            analysis_job_id=_validate_object_key_part("analysis_job_id", analysis_job_id),
+        )
+    )
+
+
+def analysis_diagnostics_key(experiment_id: str, analysis_job_id: str) -> str:
+    return validate_object_key(
+        "experiments/{experiment_id}/analysis/{analysis_job_id}/diagnostics.json".format(
+            experiment_id=_validate_object_key_part("experiment_id", experiment_id),
+            analysis_job_id=_validate_object_key_part("analysis_job_id", analysis_job_id),
+        )
+    )
+
+
 def report_key(experiment_id: str, report_id: str, export_format: str, filename: str) -> str:
     return validate_object_key(
         "experiments/{experiment_id}/reports/{report_id}/{export_format}/{filename}".format(

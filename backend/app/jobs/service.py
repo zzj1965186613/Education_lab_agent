@@ -46,9 +46,17 @@ class JobService:
     def list_by_experiment(self, experiment_id: str) -> list[JobRecord]:
         return self._repository.list_by_experiment(experiment_id)
 
-    def claim_next_queued(self) -> JobRecord | None:
+    def claim_next_queued(self, job_type: JobType | str | None = None) -> JobRecord | None:
+        try:
+            expected_type = JobType(job_type) if job_type is not None else None
+        except ValueError as exc:
+            raise JobValidationError(f"Unsupported job_type for queued claim: {job_type!r}") from exc
+
         for job in self._repository.list_all():
             if job.status != JobStatus.QUEUED:
+                continue
+
+            if expected_type is not None and job.job_type != expected_type:
                 continue
 
             if job.attempt_count >= job.max_attempts:
@@ -151,4 +159,3 @@ class JobService:
             status=next_status,
         )
         return self._repository.update(updated)
-
