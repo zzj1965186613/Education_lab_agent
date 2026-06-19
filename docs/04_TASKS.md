@@ -512,6 +512,59 @@ TASK-203 acceptance criteria:
 - `reports/` contents are not staged or committed.
 - Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
 
+### 5.4 TASK-205 Detail
+
+TASK-205 outputs:
+
+- `backend/app/agents/` with dependency-free Main Agent orchestration models and service.
+- `backend/tests/test_main_agent_orchestration.py`.
+- Generation plan/status metadata stored in the existing Job System `JobRecord.input_json`.
+
+TASK-205 implementation boundaries:
+
+- The Main Agent orchestrator checks `experiment:generate_design` through `PermissionService` and a project-scoped `ProjectAccessContext`.
+- Default design planning retrieves approved knowledge only through `RagRetrievalService` and preserves citation-ready `knowledge_refs`.
+- `draft_review_required` retrieval is available only through the explicit `retrieve_development_draft_knowledge` helper, which uses the RAG draft helper and keeps the context marked review-required.
+- The orchestrator creates or reuses a `generate_design` job using the existing Job System idempotency scope.
+- TASK-205 stores deterministic orchestration metadata only. It does not generate final design content, call LLMs, analyze CSV data, create reports, generate PPT files, create API routes, add frontend calls, install dependencies, add embeddings, add pgvector, or add database persistence.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 5.5 TASK-206 Detail
+
+TASK-206 outputs:
+
+- `backend/app/agents/design_output.py` with dependency-free Experiment Design Agent output contract models and attachment service.
+- `backend/tests/test_experiment_design_output.py`.
+- Structured design JSON attached to the existing experiment `generated_design_json` field with citation-ready `knowledge_refs`.
+
+TASK-206 implementation boundaries:
+
+- The output contract validates required sections: objectives, principles, equipment, procedures, precautions, data-processing plan, error-analysis guidance, report outline, and PPT outline.
+- TASK-206 builds from TASK-205 generation metadata and preserves `knowledge_refs` without performing retrieval, LLM generation, CSV analysis, report rendering, PPT generation, FastAPI endpoint work, frontend work, dependency installation, embeddings, pgvector, or database persistence.
+- Outputs grounded in `draft_review_required` TASK-205 retrieval metadata keep `review_status: draft_review_required`.
+- Validation passes with `python -m compileall backend/app` and `python -m unittest discover -s backend/tests`.
+
+### 5.6 TASK-207 Detail
+
+TASK-207 outputs:
+
+- Frontend experiment project creation/request flow under `frontend/app/experiments` and `frontend/components`.
+- Typed TASK-206 design JSON display helpers and fixtures under `frontend/features/experiments`.
+- Structured design inspection for objectives, principles, equipment, procedures, precautions, data-processing plan, error-analysis guidance, report outline, PPT outline, and `knowledge_refs`.
+- Review-required UI treatment for `review_status: draft_review_required`.
+- Frontend validation coverage in `frontend/tests/experiment-design-flow.test.mjs`.
+
+TASK-207 implementation boundaries:
+
+- TASK-207 preserves the existing backend and API contracts; it only builds frontend client glue around the documented `POST /api/v1/experiments` and `POST /api/v1/experiments/{id}/generate-design` request shapes.
+- The UI uses contract-shaped local data because the current backend API shell does not yet expose experiment routes.
+- TASK-207 does not implement CSV upload, SciPy analysis, report rendering, PPT generation, embeddings, pgvector, or database persistence.
+- Validation evidence from 2026-06-15:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 152 tests.
+  - `npm.cmd run test` passed, 4 frontend tests.
+  - `npm.cmd run typecheck` could not run because `tsc` is not installed in the no-install frontend workspace; no dependency installation was performed.
+
 ## 6. Phase 2 - Data Upload and Analysis MVP
 
 | Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
@@ -523,6 +576,103 @@ TASK-203 acceptance criteria:
 | TASK-305 | Implement lifetime histogram and static charts. | TASK-304. | 2 days | FR-009, FR-011, NFR-003. | Histogram chart, chart metadata, chart artifact storage. | Histogram artifacts are generated from cleaned data and linked to the analysis job. |
 | TASK-306 | Implement exponential fitting and uncertainty estimation. | TASK-304, TASK-305. | 4 days | FR-010, NFR-003, Tech Spec muon lifetime fitting. | Fit result JSON, covariance, uncertainty, residuals, chi-square metrics. | Valid teaching data produces lifetime estimate, uncertainty, residuals, and fit-quality metrics; invalid fit persists diagnostics. |
 | TASK-307 | Implement analysis result API and review UI. | TASK-207, TASK-306. | 3 days | FR-009, FR-011, FR-016. | Analysis detail endpoint and UI result view. | User can inspect charts, fit parameters, residuals, confidence interval, and fit-quality notes. |
+
+### 6.1 TASK-301 Detail
+
+TASK-301 outputs:
+
+- Dataset upload/storage domain package under `backend/app/datasets/`.
+- Optional FastAPI route factory for `POST /api/v1/experiments/{id}/datasets`.
+- Raw dataset storage through TASK-112 object storage keys.
+- Raw `raw_dataset_csv` artifact records and queued `validate_dataset` jobs.
+- Focused backend coverage in `backend/tests/test_dataset_upload.py`.
+
+TASK-301 implementation boundaries:
+
+- TASK-301 validates the upload envelope only: `.csv` filename, documented CSV content types, metadata JSON shape, configured file size, project access, and immutable raw object key behavior.
+- TASK-301 creates in-memory dataset records and does not add database persistence.
+- TASK-301 does not implement CSV content validation, schema detection, cleaned dataset artifacts, SciPy analysis, report rendering, PPT generation, embeddings, or pgvector.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest backend.tests.test_dataset_upload` passed, 11 tests.
+  - `python -m unittest discover -s backend/tests` passed, 163 tests.
+
+### 6.2 TASK-302 Detail
+
+TASK-302 outputs:
+
+- Dependency-free CSV validation and schema detection in `backend/app/datasets/validation.py`.
+- Upload-service integration that stores validation metadata in `DatasetMetadata.schema`, `row_count`, and `analysis_status`.
+- Focused validator coverage in `backend/tests/test_dataset_csv_validation.py` and upload integration coverage in `backend/tests/test_dataset_upload.py`.
+
+TASK-302 implementation boundaries:
+
+- TASK-302 validates CSV contents against the TASK-106 sample data conventions for counts and events datasets.
+- The validator detects encoding failures, UTF-8 BOM warnings, delimiter issues, headers, duplicate columns, row length mismatches, required columns, missing values, malformed numeric values, invalid negative counts or times, source format, column roles, units, and row count.
+- Validation metadata remains in existing in-memory/domain fields only. TASK-302 does not create validation result artifacts, cleaned dataset artifacts, analysis jobs, reports, PPT files, embeddings, pgvector state, or database persistence.
+- Uploads still store immutable raw CSV artifacts so users can inspect or retry invalid datasets later.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 171 tests.
+
+### 6.3 TASK-303 Detail
+
+TASK-303 outputs:
+
+- `backend/app/datasets/cleaning.py` with dependency-free cleaned dataset artifact creation.
+- Dataset repository update support for linking cleaned artifact metadata back to `DatasetMetadata`.
+- Focused coverage in `backend/tests/test_dataset_cleaning.py`.
+
+TASK-303 implementation boundaries:
+
+- TASK-303 creates cleaned CSV artifacts only for datasets whose TASK-302 validation metadata is valid and whose `analysis_status` is `validated`.
+- Cleaned CSV bytes are written through TASK-112 object storage using the cleaned dataset key pattern, separately from immutable raw CSV storage.
+- Cleaned artifacts are registered as `cleaned_dataset_csv` Artifact Registry records with source raw artifact IDs and validation-derived cleaning metadata.
+- Dataset metadata is updated with `cleaned_artifact_id`, `schema.cleaned_dataset_artifact_id`, `schema.row_count_cleaned`, and cleaning metadata linking the cleaned output to validation metadata.
+- Counts data is canonicalized to `time_us,count`; events data is canonicalized to `event_time_us` plus supported optional event metadata.
+- TASK-303 does not create validation result artifacts, analysis jobs, SciPy outputs, charts, reports, PPT files, embeddings, pgvector state, FastAPI routes, frontend behavior, or database persistence.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 176 tests.
+
+### 6.4 TASK-304 Detail
+
+TASK-304 outputs:
+
+- `backend/app/analysis/` with analysis job metadata, in-memory repository, and execution service.
+- Analysis result and diagnostics object key helpers in `backend/app/storage/keys.py`.
+- Focused coverage in `backend/tests/test_analysis_job_execution.py`.
+
+TASK-304 implementation boundaries:
+
+- TASK-304 queues `analyze_dataset` jobs only for TASK-303 cleaned datasets whose dataset metadata is still `validated`.
+- The analysis execution service claims only queued `analyze_dataset` jobs, updates dataset analysis status through queued, running, ready, and failed states, and uses the existing generic Job System lifecycle for attempt counts, terminal status, output artifact IDs, and structured `JobError` metadata.
+- Successful execution persists an `analysis_result_json` artifact with execution metadata, source artifact provenance, cleaned dataset input metadata, and a dataset shape summary.
+- Failed execution persists an `analysis_diagnostics_json` artifact and links its artifact ID from the failed job error metadata.
+- TASK-304 does not compute histogram data, create histogram chart artifacts, perform exponential fitting, create reports, create PPT files, add embeddings or pgvector state, add frontend behavior, add public API routes, or add database persistence.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 178 tests.
+
+### 6.5 TASK-305 Detail
+
+TASK-305 outputs:
+
+- `backend/app/analysis/charts.py` with dependency-free deterministic lifetime histogram data generation and static SVG chart rendering.
+- Analysis executor integration in `backend/app/analysis/service.py` that persists a `chart_svg` artifact and links it from the generic job outputs, `AnalysisJobRecord.chart_artifact_ids`, and the `analysis_result_json` payload.
+- Focused coverage in `backend/tests/test_analysis_job_execution.py` for successful chart generation, deterministic events-format binning, and histogram failure diagnostics.
+
+TASK-305 implementation boundaries:
+
+- TASK-305 builds histogram data only from TASK-303 cleaned CSV artifacts during TASK-304 analysis job execution.
+- Counts-format cleaned datasets preserve the cleaned `count` column and infer positive bin widths from `time_us` rows or an optional `bin_width_us` column.
+- Events-format cleaned datasets use fixed deterministic 0.5 us bins unless an analysis parameter provides `histogram_bin_width_us` or `bin_width_us`.
+- Static chart output is a stored SVG artifact using the existing analysis chart object-key pattern and Artifact Registry `chart_svg` type.
+- Failed histogram or chart generation persists an `analysis_diagnostics_json` artifact through the existing analysis failure path.
+- TASK-305 does not implement exponential fitting, uncertainty estimation, reports, PPT files, embeddings, pgvector state, frontend behavior, public API routes, or database persistence.
+- Validation evidence from 2026-06-19:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 180 tests.
 
 ### 6.6 TASK-306 Detail
 

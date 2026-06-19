@@ -1,5 +1,5 @@
-import { ArtifactListPlaceholder } from "@/components/ArtifactListPlaceholder";
-import { ProjectSummaryPlaceholder } from "@/components/ProjectSummaryPlaceholder";
+import { ExperimentDesignWorkspace } from "@/components/ExperimentDesignWorkspace";
+import { getExperimentWorkspace } from "@/features/experiments";
 
 type PageProps = {
   params: {
@@ -8,18 +8,7 @@ type PageProps = {
 };
 
 export default function ExperimentDetailPage({ params }: PageProps) {
-  return (
-    <main className="page-stack">
-      <section className="page-heading">
-        <p className="eyebrow">Experiment</p>
-        <h1>{params.id}</h1>
-      </section>
+  const project = getExperimentWorkspace(params.id);
 
-      <section className="workspace-grid">
-        <ProjectSummaryPlaceholder projectId={params.id} />
-        <ArtifactListPlaceholder />
-      </section>
-    </main>
-  );
+  return <ExperimentDesignWorkspace initialProject={project} />;
 }
-

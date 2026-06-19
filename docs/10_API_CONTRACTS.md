@@ -621,6 +621,16 @@ Response fields:
 - Job response for `generate_design`
 - `experiment_id`
 
+TASK-206 backend contract note:
+
+- The Experiment Design Agent output contract validates and attaches structured design JSON to `experiment.generated_design_json` with `knowledge_refs` and `review_status`.
+- TASK-206 does not add or change this FastAPI route; endpoint wiring and frontend flow remain outside the TASK-206 backend contract.
+
+TASK-207 frontend flow note:
+
+- The frontend experiment design flow builds request previews matching this endpoint and displays TASK-206 structured design JSON from contract-shaped project data.
+- TASK-207 does not change this API contract or add persistence; real endpoint wiring remains tied to the documented backend route when the API layer is implemented.
+
 Typical errors:
 
 - `UNAUTHENTICATED`
@@ -665,6 +675,16 @@ Typical errors:
 - `METADATA_PARSE_ERROR`
 - `UNSUPPORTED_MEDIA_TYPE`
 - `IDEMPOTENCY_KEY_REQUIRED`
+
+TASK-301 implementation note: the initial backend route is dependency-injected and storage-backed. It stores immutable raw CSV bytes, creates Dataset Metadata, creates a raw `raw_dataset_csv` artifact record, and returns a queued `validate_dataset` job. CSV content validation, schema detection, cleaned artifacts, and analysis execution remain deferred to TASK-302 and later tasks.
+
+TASK-302 implementation note: uploads now run dependency-free CSV validation and schema detection before returning. The Dataset Metadata `schema`, `row_count`, and `analysis_status` fields carry validation status, detected encoding, delimiter, source format, column roles and units, row count, and user-readable issue diagnostics. `validation_result_artifact_id` remains null; the raw CSV artifact is still stored immutably.
+
+TASK-303 implementation note: validated datasets can now produce a separate `cleaned_dataset_csv` artifact through the backend cleaning service. The service updates Dataset Metadata `cleaned_artifact_id`, `schema.cleaned_dataset_artifact_id`, `schema.row_count_cleaned`, and validation-linked cleaning metadata. TASK-303 does not add a new public API route or start analysis jobs.
+
+TASK-304 implementation note: the backend now has a service-layer analysis executor that can enqueue and execute `analyze_dataset` jobs from TASK-303 cleaned datasets, persist `analysis_result_json` outputs on success, and persist `analysis_diagnostics_json` outputs on failure. TASK-304 does not add the public `POST /api/v1/datasets/{id}/analyze` or `GET /api/v1/analysis-jobs/{id}` routes; those contracts remain the target for later API implementation work.
+
+TASK-305 implementation note: the service-layer analysis executor now adds deterministic lifetime histogram data and a static SVG `chart_svg` artifact when an `analyze_dataset` job succeeds. The result JSON includes `histogram`, `chart_artifact_ids`, and `charts` metadata, while the analysis job record and generic job output artifact IDs link the same chart artifact. TASK-305 does not add public analysis routes, frontend behavior, fitting results, reports, PPT outputs, or database persistence.
 
 ### 13.8 `GET /api/v1/datasets/{id}`
 
@@ -1063,6 +1083,7 @@ Status policy:
 - The MVP public API searches `approved` knowledge only.
 - Draft seed retrieval is an internal development workflow using `build_development_draft_retrieval_query`; it is not exposed as a public status selector.
 - Outputs grounded in `draft_review_required` knowledge must remain review-required and must not be presented as approved teaching material.
+- TASK-206 design JSON carries this as `review_status: draft_review_required`.
 
 Response fields:
 

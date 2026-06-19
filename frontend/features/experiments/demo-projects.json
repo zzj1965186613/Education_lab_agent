@@ -1,0 +1,133 @@
+{
+  "experiments": [
+    {
+      "id": "exp_muon_lifetime_demo",
+      "owner_id": "usr_instructor_demo",
+      "title": "Muon lifetime teaching lab",
+      "experiment_type": "muon_lifetime",
+      "status": "design_ready",
+      "input_prompt": "Create an undergraduate teaching design for measuring the muon lifetime with detector timing data.",
+      "created_at": "2026-06-15T08:00:00Z",
+      "updated_at": "2026-06-15T08:30:00Z",
+      "generated_design_json": {
+        "schema_version": "experiment_design.v1",
+        "experiment_id": "exp_muon_lifetime_demo",
+        "experiment_type": "muon_lifetime",
+        "prompt": "Create an undergraduate teaching design for measuring the muon lifetime with detector timing data.",
+        "teaching_level": "undergraduate",
+        "review_status": "draft_review_required",
+        "sections": {
+          "objectives": [
+            "Measure the muon lifetime from detector event timing intervals.",
+            "Connect the observed decay curve to the exponential decay law.",
+            "Practice building a reproducible analysis plan before handling CSV data."
+          ],
+          "principles": [
+            "Cosmic-ray muons stop in the detector and decay with a characteristic lifetime.",
+            "The time interval distribution follows an exponential trend with a background component.",
+            "Counting statistics and timing calibration determine the main uncertainty sources."
+          ],
+          "equipment": [
+            "Scintillator detector stack with photomultiplier readout.",
+            "High-voltage supply, discriminator, coincidence logic, and timing module.",
+            "Computer with the Educational Lab Agent project workspace."
+          ],
+          "procedures": [
+            "Inspect the detector setup and confirm the operating voltage range.",
+            "Collect timing intervals until the event count meets the lesson target.",
+            "Record run conditions, detector settings, and any interruptions.",
+            "Upload the CSV only after the design is reviewed and approved."
+          ],
+          "precautions": [
+            "Follow high-voltage operating rules before touching signal cables.",
+            "Do not alter detector thresholds during a run without starting a new record.",
+            "Flag any draft knowledge source before using it in class handouts."
+          ],
+          "data_processing_plan": [
+            "Validate CSV columns for time bins and event counts.",
+            "Create a lifetime histogram and inspect low-count tail bins.",
+            "Fit the decay distribution in the deterministic analysis service.",
+            "Preserve fit parameters, residuals, and diagnostics as generated artifacts."
+          ],
+          "error_analysis_guidance": [
+            "Discuss Poisson counting uncertainty for each histogram bin.",
+            "Compare fitted lifetime sensitivity across reasonable fit windows.",
+            "Document calibration drift, background rate, and threshold changes as systematic effects."
+          ],
+          "report_outline": [
+            "Objective and theory",
+            "Detector setup and run conditions",
+            "Data validation and analysis method",
+            "Fit results and uncertainty discussion",
+            "Conclusion and knowledge references"
+          ],
+          "ppt_outline": [
+            "Learning goals",
+            "Muon decay principle",
+            "Detector and timing workflow",
+            "Analysis plan",
+            "Review checkpoints and references"
+          ]
+        },
+        "knowledge_refs": [
+          {
+            "knowledge_chunk_id": "chunk_muon_decay_principle",
+            "source_path": "knowledge/physics/muon_decay.md",
+            "section_title": "Muon decay law",
+            "version": "1.0",
+            "status": "approved",
+            "citation_label": "Muon decay law"
+          },
+          {
+            "knowledge_chunk_id": "chunk_muon_detector_draft",
+            "source_path": "knowledge/physics/muon_detector_notes.md",
+            "section_title": "Detector setup notes",
+            "version": "0.3-draft",
+            "status": "draft_review_required",
+            "citation_label": "Detector setup notes"
+          }
+        ],
+        "generated_by": {
+          "agent": "Experiment Design Agent",
+          "model": "not_executed_by_contract",
+          "prompt_version": "task-206"
+        },
+        "source_job_id": "job_generate_design_demo",
+        "orchestration_schema_version": "agent_orchestration_plan.v1",
+        "metadata": {
+          "ui_fixture": "task-207"
+        }
+      },
+      "knowledge_refs": [
+        {
+          "knowledge_chunk_id": "chunk_muon_decay_principle",
+          "source_path": "knowledge/physics/muon_decay.md",
+          "section_title": "Muon decay law",
+          "version": "1.0",
+          "status": "approved",
+          "citation_label": "Muon decay law"
+        },
+        {
+          "knowledge_chunk_id": "chunk_muon_detector_draft",
+          "source_path": "knowledge/physics/muon_detector_notes.md",
+          "section_title": "Detector setup notes",
+          "version": "0.3-draft",
+          "status": "draft_review_required",
+          "citation_label": "Detector setup notes"
+        }
+      ]
+    },
+    {
+      "id": "exp_muon_lifetime_draft",
+      "owner_id": "usr_instructor_demo",
+      "title": "Muon lifetime design request",
+      "experiment_type": "muon_lifetime",
+      "status": "draft",
+      "input_prompt": "Prepare a design request for a shorter muon lifetime lab.",
+      "created_at": "2026-06-15T08:45:00Z",
+      "updated_at": "2026-06-15T08:45:00Z",
+      "generated_design_json": null,
+      "knowledge_refs": []
+    }
+  ]
+}

@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from backend.app.api.v1.datasets import create_dataset_router
 from backend.app.api.v1.health import create_health_router
 from backend.app.core.config import AppConfig, load_config
+from backend.app.datasets import DatasetUploadService
 
 try:  # FastAPI is optional until backend dependencies are formally installed.
     from fastapi import FastAPI
@@ -21,7 +23,12 @@ except ImportError:  # pragma: no cover - exercised in environments without Fast
 FASTAPI_AVAILABLE = FastAPI is not None
 
 
-def create_app(config: AppConfig | None = None) -> Any | None:
+def create_app(
+    config: AppConfig | None = None,
+    *,
+    dataset_upload_service: DatasetUploadService | None = None,
+    dataset_actor_resolver: Any | None = None,
+) -> Any | None:
     """Create the optional FastAPI application shell."""
 
     active_config = config or load_config()
@@ -35,8 +42,13 @@ def create_app(config: AppConfig | None = None) -> Any | None:
     health_router = create_health_router(active_config)
     if health_router is not None:
         app.include_router(health_router, prefix=active_config.api_v1_prefix)
+
+    if dataset_upload_service is not None and dataset_actor_resolver is not None:
+        dataset_router = create_dataset_router(dataset_upload_service, dataset_actor_resolver)
+        if dataset_router is not None:
+            app.include_router(dataset_router, prefix=active_config.api_v1_prefix)
+
     return app
 
 
 app = create_app()
-

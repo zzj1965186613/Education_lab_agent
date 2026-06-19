@@ -309,6 +309,58 @@ The baseline storage package:
 
 The baseline does not integrate MinIO, S3, signed URLs, API downloads, database persistence, or Artifact Registry writes. Future adapters must implement the same provider protocol and preserve the same object-key validation rules.
 
+### 7.5 TASK-301 CSV Upload Baseline
+
+TASK-301 adds the initial CSV upload/storage foundation in `backend/app/datasets/` and `backend/app/api/v1/datasets.py`.
+
+- Stores raw CSV bytes through the TASK-112 `ObjectStorageProvider` using dataset-scoped immutable raw object keys.
+- Creates in-memory dataset metadata, raw `raw_dataset_csv` Artifact Registry records, and queued `validate_dataset` jobs.
+- Provides an optional FastAPI route factory for `POST /api/v1/experiments/{id}/datasets` when application composition supplies a dataset upload service and actor resolver.
+- Enforces upload envelope rules for `.csv` extension, documented CSV content types, metadata JSON shape, and configured file size.
+- Does not perform CSV content validation, schema detection, cleaned artifact creation, SciPy analysis, report rendering, PPT generation, embeddings, pgvector integration, or database persistence.
+
+### 7.6 TASK-302 CSV Validation and Schema Detection Baseline
+
+TASK-302 adds dependency-free CSV validation in `backend/app/datasets/validation.py` and integrates it with the TASK-301 upload service.
+
+- Validates uploaded CSV bytes against the TASK-106 sample data conventions for counts and events formats.
+- Detects UTF-8 encoding, UTF-8 BOM warnings, non-UTF-8 decode failures, comma delimiter requirements, semicolon or tab delimiter issues, headers, duplicate columns, row length mismatches, required columns, missing values, malformed numeric cells, negative counts or times, and row-count limits.
+- Detects counts schemas from documented time columns plus count aliases, and events schemas from documented event-time columns.
+- Persists validation metadata through the existing in-memory `DatasetMetadata.schema`, `row_count`, and `analysis_status` fields. Valid datasets are marked `validated`; invalid datasets are marked `validation_failed`.
+- Keeps raw dataset artifacts immutable and leaves `validation_result_artifact_id` and cleaned dataset artifact creation to later tasks.
+- Does not implement cleaned dataset artifact creation, SciPy analysis, report rendering, PPT generation, embeddings, pgvector integration, or database persistence.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 171 tests.
+
+### 7.7 TASK-303 Cleaned Dataset Artifact Baseline
+
+TASK-303 adds dependency-free cleaned CSV artifact creation in `backend/app/datasets/cleaning.py`.
+
+- Requires existing TASK-302 validation metadata with `analysis_status` set to `validated`.
+- Reads immutable raw CSV bytes through object storage and writes cleaned CSV bytes to the cleaned dataset object key pattern.
+- Registers a `cleaned_dataset_csv` artifact with the raw dataset artifact as its source artifact.
+- Updates dataset metadata with `cleaned_artifact_id`, `schema.cleaned_dataset_artifact_id`, `schema.row_count_cleaned`, and cleaning metadata derived from the validation schema.
+- Canonicalizes counts data to `time_us,count` and events data to `event_time_us` plus supported optional event metadata.
+- Does not implement validation result JSON artifacts, analysis jobs, SciPy fitting, chart rendering, reports, PPT generation, embeddings, pgvector integration, API routes, frontend behavior, or database persistence.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 176 tests.
+
+### 7.8 TASK-304 Analysis Job Execution Baseline
+
+TASK-304 adds dependency-free analysis job execution in `backend/app/analysis/`.
+
+- Requires a TASK-303 cleaned dataset artifact linked from `DatasetMetadata.cleaned_artifact_id`.
+- Enqueues `analyze_dataset` generic jobs and records analysis-specific metadata with an in-memory repository.
+- Claims only queued `analyze_dataset` jobs, records attempts and running/succeeded/failed transitions through the existing Job System, and updates dataset `analysis_status` to `analysis_queued`, `analysis_running`, `analysis_ready`, or `analysis_failed`.
+- Writes successful `analysis_result_json` artifacts through object storage and registers Artifact Registry metadata with job, dataset, raw artifact, and cleaned artifact provenance.
+- Writes failed `analysis_diagnostics_json` artifacts through object storage and links diagnostics from structured failed job metadata.
+- Successful TASK-304 result JSON records execution metadata and cleaned dataset shape only. Histogram generation, static charts, exponential fitting, uncertainty estimation, residuals, reports, PPT generation, embeddings, pgvector integration, API routes, frontend behavior, and database persistence remain deferred to later tasks.
+- Validation evidence from 2026-06-17:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 178 tests.
+
 ## 8. Artifact Registry Design
 
 ### 8.1 Purpose
@@ -753,6 +805,7 @@ MVP generated PPTX should include:
   "experiment_type": "muon_lifetime",
   "prompt": "User request text",
   "teaching_level": "undergraduate",
+  "review_status": "approved",
   "sections": {
     "objectives": [],
     "principles": [],
@@ -776,7 +829,10 @@ MVP generated PPTX should include:
     "agent": "Experiment Design Agent",
     "model": "configured_model_name",
     "prompt_version": "1.0"
-  }
+  },
+  "source_job_id": "job_...",
+  "orchestration_schema_version": "agent_orchestration_plan.v1",
+  "metadata": {}
 }
 ```
 
@@ -811,6 +867,8 @@ MVP generated PPTX should include:
   ]
 }
 ```
+
+TASK-303 implementation note: cleaned dataset creation updates `cleaned_dataset_artifact_id`, `row_count_cleaned`, and a `cleaning` metadata object on the in-memory dataset validation schema. `validation_result_artifact_id` remains nullable until a future task creates a separate validation result JSON artifact.
 
 ### 14.5 Analysis Result Output Schema
 

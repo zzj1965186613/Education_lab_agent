@@ -180,6 +180,8 @@ Allowed before SciPy:
 - Removal or rejection of malformed rows according to the validation policy.
 - Poisson weight preparation from counts when required by the SciPy fitting call.
 
+TASK-303 implementation note: cleaned dataset artifact creation uses only the allowed preprocessing subset needed for canonical CSV storage. It writes counts fixtures as `time_us,count` and events fixtures as `event_time_us` plus supported optional event metadata, without performing histogramming, fitting, or published numerical analysis.
+
 Not allowed outside the Analysis Service:
 
 - Fitted parameter estimation.
@@ -299,6 +301,8 @@ Targets for `valid_muon_lifetime_events.csv`:
 | `histogram.total_counts` | 40 | exact | Event count after deterministic binning. |
 | `histogram.bin_width_us` | 0.5 us default | exact if default binning is used | Future implementation may allow user override. |
 | `diagnostic_codes` | may include `LOW_TOTAL_COUNTS` | exact allowed warning | Small fixture is for histogram path, not precision fitting. |
+
+TASK-305 implementation note: histogram data is now produced deterministically from cleaned CSV artifacts. Counts-format datasets preserve the cleaned count values, and events-format datasets use fixed 0.5 us bins by default.
 
 TASK-306 implementation note: exponential fit data is now persisted in `analysis_result_json` with covariance, standard errors, lifetime confidence interval, residuals, normalized residuals, fitted counts, chi-square metrics, and stable diagnostic codes. The current validation environment does not install SciPy, so the backend uses a deterministic standard-library fit engine (`standard_library_log_linear_grid.v1`) while preserving the documented result schema.
 
