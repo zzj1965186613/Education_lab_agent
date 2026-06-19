@@ -150,6 +150,12 @@ a {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.analysis-review-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
+}
+
 .metric-tile,
 .artifact-card,
 .workflow-card {
@@ -172,6 +178,17 @@ a {
   display: block;
   font-size: 18px;
   margin-top: 8px;
+}
+
+.artifact-card {
+  display: grid;
+  gap: 6px;
+}
+
+.artifact-card span {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .status-pill {
@@ -326,6 +343,36 @@ button:hover {
 
 .detail-list dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 720px;
+  width: 100%;
+}
+
+.data-table th,
+.data-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .review-banner {
@@ -434,6 +481,7 @@ button:hover {
 
   .nav-list,
   .workspace-grid,
+  .analysis-review-grid,
   .workflow-strip,
   .summary-grid,
   .analysis-grid,

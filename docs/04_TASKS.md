@@ -692,6 +692,28 @@ TASK-306 implementation boundaries:
   - `python -m compileall backend/app` passed.
   - `python -m unittest discover -s backend/tests` passed, 181 tests.
 
+### 6.7 TASK-307 Detail
+
+TASK-307 outputs:
+
+- `backend/app/analysis/results.py` with persisted analysis result retrieval, result/job/artifact metadata serialization, and error codes for invalid IDs, missing metadata, unavailable results, and invalid stored JSON.
+- `backend/app/api/v1/analysis.py` with `GET /api/v1/analysis-jobs/{id}/result` route factory and pure response builder for no-install unit testing.
+- `backend/app/main.py` optional `analysis_result_service` injection for mounting the analysis result router without changing default app startup behavior.
+- `backend/tests/test_analysis_result_api.py` covering persisted JSON loading, chart artifact metadata, not-ready analysis jobs, and invalid ID handling.
+- `frontend/features/analysis/` result response types, API request builder, and demo persisted result fixture.
+- `frontend/components/AnalysisResultReview.tsx` and `frontend/app/experiments/[id]/analysis/page.tsx` review UI for histogram bins, fit parameters, residuals, confidence interval, fit-quality diagnostics, and chart artifact metadata.
+- `frontend/tests/analysis-review.test.mjs` covering result fixture shape, route wiring, and persisted-only display behavior.
+
+TASK-307 implementation boundaries:
+
+- The backend result API reads the stored `analysis_result_json` object through object storage and returns linked Artifact Registry metadata; it does not rerun histogram generation, fitting, uncertainty, residual, or chi-square calculations.
+- The frontend review UI displays persisted `analysis_result_json` and `chart_artifacts` fields only; it does not recompute histogram, fit parameters, confidence intervals, residuals, normalized residuals, fitted counts, or fit-quality diagnostics.
+- TASK-307 does not implement report generation, PPT generation, embeddings, pgvector, database persistence, artifact download bytes, new analysis computations, or unrelated frontend flows.
+- Validation evidence from 2026-06-19:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 184 tests.
+  - `npm.cmd run test` in `frontend/` passed, 6 tests. Direct `npm run test` from PowerShell was blocked by the local `npm.ps1` execution policy before Node tests started.
+
 ## 7. Phase 2 - Report and PPT MVP
 
 | Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |
