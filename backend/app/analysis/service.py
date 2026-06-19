@@ -29,13 +29,14 @@ from .charts import (
     build_lifetime_histogram,
     build_lifetime_histogram_chart,
 )
+from .fitting import LifetimeFitError, build_lifetime_exponential_fit
 from .models import AnalysisJobRecord
 from .repository import AnalysisJobRepository
 
 
 ANALYSIS_RESULT_SCHEMA_VERSION = "1.0"
 ANALYSIS_DIAGNOSTICS_SCHEMA_VERSION = "1.0"
-ANALYSIS_SERVICE_VERSION = "analysis_histogram_chart.v1"
+ANALYSIS_SERVICE_VERSION = "analysis_histogram_fit.v1"
 ANALYSIS_JSON_CONTENT_TYPE = "application/json"
 
 
@@ -95,7 +96,13 @@ class AnalysisExecutionResult:
 
 
 class AnalysisJobExecutionService:
-    """Queues and executes analysis jobs through histogram and chart outputs."""
+    """Queues and executes analysis jobs through histogram, chart, and fit outputs.
+
+    TASK-306 adds deterministic exponential fitting and uncertainty estimation
+    to the existing TASK-304/TASK-305 analysis execution path. Report
+    generation, PPT export, API routes, frontend behavior, and database
+    persistence are later tasks.
+    """
 
     def __init__(
         self,
@@ -432,6 +439,11 @@ class AnalysisJobExecutionService:
             analysis_job=analysis_job,
             job=job,
         )
+        fit_outputs = self._build_fit_outputs(
+            histogram,
+            cleaned_artifact_id=cleaned_artifact.id,
+            analysis_job=analysis_job,
+        )
         source_artifact_ids = tuple(
             artifact_id
             for artifact_id in (
@@ -462,6 +474,12 @@ class AnalysisJobExecutionService:
                 "row_count_cleaned": schema.get("row_count_cleaned"),
             },
             "histogram": histogram,
+            "fit": fit_outputs["fit"],
+            "fit_quality": fit_outputs["fit_quality"],
+            "residuals": fit_outputs["residuals"],
+            "normalized_residuals": fit_outputs["normalized_residuals"],
+            "fitted_counts": fit_outputs["fitted_counts"],
+            "diagnostic_codes": fit_outputs["diagnostic_codes"],
             "inputs": {
                 "cleaned_dataset": {
                     "artifact_id": cleaned_artifact.id,
@@ -473,7 +491,7 @@ class AnalysisJobExecutionService:
             },
             "execution": {
                 "completed_at": completed_at.isoformat(),
-                "notes": "TASK-305 records deterministic histogram and chart outputs.",
+                "notes": "TASK-306 records deterministic exponential fit results and uncertainty estimates.",
             },
             "chart_artifact_ids": [],
             "charts": [],
@@ -515,6 +533,31 @@ class AnalysisJobExecutionService:
                 },
             ) from exc
         return histogram, chart
+
+    def _build_fit_outputs(
+        self,
+        histogram: Mapping[str, Any],
+        *,
+        cleaned_artifact_id: str,
+        analysis_job: AnalysisJobRecord,
+    ) -> dict[str, Any]:
+        try:
+            return build_lifetime_exponential_fit(
+                histogram,
+                parameters=analysis_job.parameters,
+            )
+        except LifetimeFitError as exc:
+            raise AnalysisJobExecutionError(
+                exc.error_code,
+                exc.user_message,
+                exc.developer_message,
+                error_type="analysis_fit",
+                source_artifact_ids=(cleaned_artifact_id,),
+                metadata={
+                    **dict(exc.metadata),
+                    "cleaned_artifact_id": cleaned_artifact_id,
+                },
+            ) from exc
 
     def _persist_result_artifact(
         self,

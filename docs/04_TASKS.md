@@ -524,6 +524,24 @@ TASK-203 acceptance criteria:
 | TASK-306 | Implement exponential fitting and uncertainty estimation. | TASK-304, TASK-305. | 4 days | FR-010, NFR-003, Tech Spec muon lifetime fitting. | Fit result JSON, covariance, uncertainty, residuals, chi-square metrics. | Valid teaching data produces lifetime estimate, uncertainty, residuals, and fit-quality metrics; invalid fit persists diagnostics. |
 | TASK-307 | Implement analysis result API and review UI. | TASK-207, TASK-306. | 3 days | FR-009, FR-011, FR-016. | Analysis detail endpoint and UI result view. | User can inspect charts, fit parameters, residuals, confidence interval, and fit-quality notes. |
 
+### 6.6 TASK-306 Detail
+
+TASK-306 outputs:
+
+- `backend/app/analysis/fitting.py` with deterministic exponential decay fitting, covariance, standard-error, confidence-interval, residual, chi-square, reduced chi-square, and fit-quality output generation.
+- Analysis executor integration in `backend/app/analysis/service.py` that persists `fit`, `fit_quality`, `residuals`, `normalized_residuals`, `fitted_counts`, and `diagnostic_codes` in the existing `analysis_result_json` artifact.
+- Focused coverage in `backend/tests/test_analysis_job_execution.py` for successful fit output on `samples/valid_muon_lifetime_counts.csv` and deterministic fit-failure diagnostics on `samples/sparse_or_poor_fit.csv`.
+
+TASK-306 implementation boundaries:
+
+- TASK-306 fits only the histogram data produced during TASK-304/TASK-305 analysis job execution.
+- The default model is exponential decay with a fitted constant background term.
+- Fit failures use the existing analysis failure path and persist an `analysis_diagnostics_json` artifact with `error_type="analysis_fit"` and stable error codes such as `INSUFFICIENT_BINS`, `LOW_TOTAL_COUNTS`, `POOR_FIT_QUALITY`, `FIT_DID_NOT_CONVERGE`, and `COVARIANCE_UNAVAILABLE`.
+- TASK-306 does not add analysis result API routes, frontend behavior, reports, PPT files, embeddings, pgvector state, or database persistence.
+- Validation evidence from 2026-06-19:
+  - `python -m compileall backend/app` passed.
+  - `python -m unittest discover -s backend/tests` passed, 181 tests.
+
 ## 7. Phase 2 - Report and PPT MVP
 
 | Task ID | Description | Prerequisites | Estimated effort | Inputs | Outputs | Acceptance criteria |

@@ -14,6 +14,7 @@ from .charts import (
     LIFETIME_HISTOGRAM_CHART_TYPE,
     SVG_CONTENT_TYPE,
 )
+from .fitting import EXPONENTIAL_FIT_ENGINE_VERSION, EXPONENTIAL_FIT_SCHEMA_VERSION
 from .service import (
     ANALYSIS_DIAGNOSTICS_SCHEMA_VERSION,
     ANALYSIS_RESULT_SCHEMA_VERSION,
@@ -37,6 +38,8 @@ __all__ = [
     "AnalysisJobRepository",
     "AnalysisJobValidationError",
     "CHART_SCHEMA_VERSION",
+    "EXPONENTIAL_FIT_ENGINE_VERSION",
+    "EXPONENTIAL_FIT_SCHEMA_VERSION",
     "HISTOGRAM_SCHEMA_VERSION",
     "InMemoryAnalysisJobRepository",
     "LIFETIME_HISTOGRAM_CHART_NAME",

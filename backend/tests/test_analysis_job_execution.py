@@ -13,6 +13,8 @@ from backend.app.analysis import (  # noqa: E402
     ANALYSIS_RESULT_SCHEMA_VERSION,
     ANALYSIS_SERVICE_VERSION,
     CHART_SCHEMA_VERSION,
+    EXPONENTIAL_FIT_ENGINE_VERSION,
+    EXPONENTIAL_FIT_SCHEMA_VERSION,
     HISTOGRAM_SCHEMA_VERSION,
     LIFETIME_HISTOGRAM_CHART_TYPE,
     SVG_CONTENT_TYPE,
@@ -223,6 +225,34 @@ class AnalysisJobExecutionServiceTests(unittest.TestCase):
         self.assertEqual(21, len(payload["histogram"]["counts"]))
         self.assertEqual(6022, payload["histogram"]["total_counts"])
         self.assertEqual(0.5, payload["histogram"]["bin_width_us"])
+        self.assertEqual(EXPONENTIAL_FIT_SCHEMA_VERSION, payload["fit"]["schema_version"])
+        self.assertEqual(EXPONENTIAL_FIT_ENGINE_VERSION, payload["fit"]["fit_engine_version"])
+        self.assertEqual("exponential_decay_with_background", payload["fit"]["model"])
+        self.assertEqual(["amplitude", "lifetime", "background"], payload["fit"]["parameter_order"])
+        self.assertEqual(21, payload["fit"]["bin_count"])
+        self.assertAlmostEqual(1200.0, payload["fit"]["amplitude"]["value"], delta=240.0)
+        self.assertAlmostEqual(2.2, payload["fit"]["lifetime"]["value"], delta=0.25)
+        self.assertAlmostEqual(8.0, payload["fit"]["background"]["value"], delta=15.0)
+        self.assertGreater(payload["fit"]["amplitude"]["standard_error"], 0)
+        self.assertGreater(payload["fit"]["lifetime"]["standard_error"], 0)
+        self.assertLessEqual(payload["fit"]["lifetime"]["standard_error"], 0.35)
+        self.assertLess(
+            payload["fit"]["lifetime"]["confidence_interval_95"][0],
+            payload["fit"]["lifetime"]["value"],
+        )
+        self.assertGreater(
+            payload["fit"]["lifetime"]["confidence_interval_95"][1],
+            payload["fit"]["lifetime"]["value"],
+        )
+        self.assertEqual(3, len(payload["fit"]["covariance_matrix"]))
+        self.assertTrue(all(len(row) == 3 for row in payload["fit"]["covariance_matrix"]))
+        self.assertEqual(18, payload["fit_quality"]["degrees_of_freedom"])
+        self.assertLessEqual(payload["fit_quality"]["reduced_chi_square"], 2.5)
+        self.assertEqual(["OK"], payload["fit_quality"]["diagnostic_codes"])
+        self.assertEqual(["OK"], payload["diagnostic_codes"])
+        self.assertEqual(21, len(payload["residuals"]))
+        self.assertEqual(21, len(payload["normalized_residuals"]))
+        self.assertEqual(21, len(payload["fitted_counts"]))
         self.assertEqual(["art_analysis_success_histogram_svg"], payload["chart_artifact_ids"])
         self.assertEqual("art_analysis_success_histogram_svg", payload["charts"][0]["artifact_id"])
         self.assertEqual("chart_svg", payload["charts"][0]["artifact_type"])
@@ -295,6 +325,59 @@ class AnalysisJobExecutionServiceTests(unittest.TestCase):
         )
         self.assertEqual(2, payload["error"]["metadata"]["row_number"])
         self.assertEqual("count", payload["error"]["metadata"]["column"])
+
+    def test_fit_failure_persists_diagnostics_artifact(self):
+        cleaned = self.upload_and_clean(
+            dataset_id="ds_analysis_bad_fit",
+            raw_artifact_id="art_analysis_bad_fit_raw",
+            validation_job_id="job_validate_analysis_bad_fit",
+            cleaned_artifact_id="art_analysis_bad_fit_cleaned",
+            file_bytes=(PROJECT_ROOT / "samples" / "sparse_or_poor_fit.csv").read_bytes(),
+        )
+
+        self.analysis.queue_analysis(
+            "ds_analysis_bad_fit",
+            requested_by=self.owner.id,
+            idempotency_key="analyze-bad-fit",
+            job_id="job_analyze_bad_fit",
+            analysis_job_id="anjob_bad_fit",
+            result_artifact_id="art_analysis_bad_fit_result",
+            diagnostics_artifact_id="art_analysis_bad_fit_diagnostics",
+            histogram_chart_artifact_id="art_analysis_bad_fit_svg",
+        )
+
+        executed = self.analysis.execute_next()
+
+        self.assertIsNotNone(executed)
+        self.assertEqual(JobStatus.FAILED, executed.job.status)
+        self.assertEqual("analysis_fit", executed.job.error.error_type)
+        self.assertEqual("INSUFFICIENT_BINS", executed.job.error.error_code)
+        self.assertEqual(("art_analysis_bad_fit_cleaned",), executed.job.error.source_artifact_ids)
+        self.assertEqual((), executed.job.output_artifact_ids)
+        self.assertEqual(JobStatus.FAILED, executed.analysis_job.status)
+        self.assertIsNone(executed.analysis_job.results_artifact_id)
+        self.assertEqual((), executed.analysis_job.chart_artifact_ids)
+        self.assertEqual(
+            "art_analysis_bad_fit_diagnostics",
+            executed.analysis_job.diagnostics_artifact_id,
+        )
+        self.assertEqual(
+            DatasetAnalysisStatus.ANALYSIS_FAILED,
+            self.datasets.get("ds_analysis_bad_fit").analysis_status,
+        )
+
+        diagnostics = executed.diagnostics_artifact
+        self.assertIsNotNone(diagnostics)
+        payload = json.loads(self.storage.get_bytes(diagnostics.storage_uri).decode("utf-8"))
+        self.assertEqual("failed", payload["status"])
+        self.assertEqual("analysis_fit", payload["error"]["error_type"])
+        self.assertEqual("INSUFFICIENT_BINS", payload["error"]["error_code"])
+        self.assertEqual(
+            "art_analysis_bad_fit_cleaned",
+            payload["error"]["metadata"]["cleaned_artifact_id"],
+        )
+        self.assertEqual(10, payload["error"]["metadata"]["minimum_fit_bins"])
+        self.assertEqual(5, payload["error"]["metadata"]["actual_bins"])
 
     def test_failed_analysis_job_persists_diagnostics_artifact(self):
         cleaned = self.upload_and_clean(
