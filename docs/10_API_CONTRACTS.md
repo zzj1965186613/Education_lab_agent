@@ -422,6 +422,7 @@ Experiment detail includes all summary fields plus:
 | `dataset_id` | string or null |
 | `job_id` | string or null |
 | `created_by` | string |
+| `storage_uri` | string or null |
 | `filename` | string |
 | `content_type` | string |
 | `byte_size` | integer or null |
@@ -686,6 +687,8 @@ TASK-304 implementation note: the backend now has a service-layer analysis execu
 
 TASK-305 implementation note: the service-layer analysis executor now adds deterministic lifetime histogram data and a static SVG `chart_svg` artifact when an `analyze_dataset` job succeeds. The result JSON includes `histogram`, `chart_artifact_ids`, and `charts` metadata, while the analysis job record and generic job output artifact IDs link the same chart artifact. TASK-305 does not add public analysis routes, frontend behavior, fitting results, reports, PPT outputs, or database persistence.
 
+TASK-307 implementation note: the backend now exposes a dependency-injected `GET /api/v1/analysis-jobs/{id}/result` route for persisted analysis review data. The response returns analysis job metadata, generic job metadata, the result artifact metadata, stored `analysis_result_json`, and linked chart artifact metadata. The route reads persisted JSON and Artifact Registry metadata only; it does not recompute histogram, fit, uncertainty, residual, fitted-count, or chi-square values. The frontend TASK-307 review UI consumes the same response shape through a persisted fixture until live API integration is introduced.
+
 ### 13.8 `GET /api/v1/datasets/{id}`
 
 | Attribute | Value |
@@ -775,6 +778,41 @@ Typical errors:
 - `FORBIDDEN`
 - `RESOURCE_NOT_FOUND`
 - `INVALID_ID`
+
+### 13.10.1 `GET /api/v1/analysis-jobs/{id}/result`
+
+| Attribute | Value |
+| --- | --- |
+| Purpose | Get persisted analysis result JSON and chart artifact metadata for review UI display. |
+| Auth required | Yes |
+| RBAC mapping | `analysis_job:read` |
+| Audit log | No |
+| Job created | No |
+| Idempotency required | No |
+
+Path fields:
+
+- `id`: `anjob_...`
+
+Response fields:
+
+- `schema_version`: `analysis_result_review.v1`
+- `analysis_job`: Analysis Job Metadata
+- `job`: Job response for the generic `analyze_dataset` job
+- `result_artifact`: Artifact Metadata for the `analysis_result_json` artifact
+- `analysis_result_json`: Stored analysis result JSON object, including persisted `histogram`, `fit`, `fit_quality`, `residuals`, `normalized_residuals`, `fitted_counts`, `diagnostic_codes`, `chart_artifact_ids`, and `charts`
+- `chart_artifacts`: array of Artifact Metadata for linked `chart_png` or `chart_svg` artifacts
+
+Typical errors:
+
+- `UNAUTHENTICATED`
+- `FORBIDDEN`
+- `INVALID_ANALYSIS_JOB_ID`
+- `ANALYSIS_JOB_NOT_FOUND`
+- `ANALYSIS_RESULT_NOT_READY`
+- `ANALYSIS_RESULT_ARTIFACT_NOT_FOUND`
+- `ANALYSIS_RESULT_OBJECT_NOT_FOUND`
+- `ANALYSIS_RESULT_JSON_INVALID`
 
 ### 13.11 `GET /api/v1/jobs/{id}`
 
@@ -1117,6 +1155,7 @@ Typical errors:
 | `GET /api/v1/datasets/{id}` | `dataset:read` |
 | `POST /api/v1/datasets/{id}/analyze` | `dataset:run_analysis` |
 | `GET /api/v1/analysis-jobs/{id}` | `analysis_job:read` |
+| `GET /api/v1/analysis-jobs/{id}/result` | `analysis_job:read` |
 | `GET /api/v1/jobs/{id}` | `job:read` |
 | `POST /api/v1/jobs/{id}/cancel` | `job:cancel_job` |
 | `POST /api/v1/experiments/{id}/generate-report` | `experiment:generate_report` |

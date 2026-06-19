@@ -1,0 +1,216 @@
+{
+  "analysis_results": [
+    {
+      "schema_version": "analysis_result_review.v1",
+      "analysis_job": {
+        "analysis_job_id": "anjob_demo_muon_lifetime",
+        "job_id": "job_demo_muon_lifetime_analysis",
+        "experiment_id": "exp_muon_lifetime_demo",
+        "dataset_id": "ds_demo_muon_lifetime",
+        "status": "succeeded",
+        "parameters": {},
+        "results_artifact_id": "art_demo_analysis_result_json",
+        "chart_artifact_ids": ["art_demo_analysis_histogram_svg"],
+        "diagnostics_artifact_id": null,
+        "created_at": "2026-06-19T01:20:00+00:00",
+        "completed_at": "2026-06-19T01:20:05+00:00"
+      },
+      "job": {
+        "job_id": "job_demo_muon_lifetime_analysis",
+        "job_type": "analyze_dataset",
+        "status": "succeeded",
+        "experiment_id": "exp_muon_lifetime_demo",
+        "dataset_id": "ds_demo_muon_lifetime",
+        "requested_by": "usr_instructor_demo",
+        "input_json": {
+          "dataset_id": "ds_demo_muon_lifetime",
+          "cleaned_artifact_id": "art_demo_cleaned_dataset_csv",
+          "parameters": {},
+          "analysis_job_id": "anjob_demo_muon_lifetime",
+          "result_artifact_id": "art_demo_analysis_result_json",
+          "histogram_chart_artifact_id": "art_demo_analysis_histogram_svg"
+        },
+        "output_artifact_ids": ["art_demo_analysis_result_json", "art_demo_analysis_histogram_svg"],
+        "error": null,
+        "idempotency_key": "ui-demo-analysis",
+        "attempt_count": 1,
+        "max_attempts": 1,
+        "created_at": "2026-06-19T01:20:00+00:00",
+        "started_at": "2026-06-19T01:20:01+00:00",
+        "completed_at": "2026-06-19T01:20:05+00:00",
+        "canceled_at": null
+      },
+      "result_artifact": {
+        "artifact_id": "art_demo_analysis_result_json",
+        "artifact_type": "analysis_result_json",
+        "status": "available",
+        "experiment_id": "exp_muon_lifetime_demo",
+        "dataset_id": "ds_demo_muon_lifetime",
+        "job_id": "job_demo_muon_lifetime_analysis",
+        "created_by": "usr_instructor_demo",
+        "storage_uri": "experiments/exp_muon_lifetime_demo/analysis/anjob_demo_muon_lifetime/analysis_result.json",
+        "filename": "analysis_result.json",
+        "content_type": "application/json",
+        "byte_size": 4210,
+        "checksum_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "schema_version": "1.0",
+        "template_version": null,
+        "source_artifact_ids": ["art_demo_raw_dataset_csv", "art_demo_cleaned_dataset_csv"],
+        "metadata": {
+          "schema_version": "1.0",
+          "analysis_job_id": "anjob_demo_muon_lifetime",
+          "job_id": "job_demo_muon_lifetime_analysis",
+          "result_kind": "analysis_execution_summary"
+        },
+        "created_at": "2026-06-19T01:20:05+00:00",
+        "updated_at": "2026-06-19T01:20:05+00:00"
+      },
+      "analysis_result_json": {
+        "schema_version": "1.0",
+        "analysis_job_id": "anjob_demo_muon_lifetime",
+        "job_id": "job_demo_muon_lifetime_analysis",
+        "experiment_id": "exp_muon_lifetime_demo",
+        "dataset_id": "ds_demo_muon_lifetime",
+        "raw_dataset_artifact_id": "art_demo_raw_dataset_csv",
+        "cleaned_dataset_artifact_id": "art_demo_cleaned_dataset_csv",
+        "validation_result_artifact_id": null,
+        "analysis_service_version": "analysis_histogram_fit.v1",
+        "status": "succeeded",
+        "parameters": {},
+        "source_format": "counts",
+        "dataset_summary": {
+          "row_count": 10,
+          "column_count": 2,
+          "columns": ["time_us", "count"],
+          "row_count_cleaned": 10
+        },
+        "histogram": {
+          "schema_version": "lifetime_histogram.v1",
+          "source_format": "counts",
+          "bin_width_us": 0.5,
+          "bin_count": 10,
+          "total_counts": 5343,
+          "bin_starts_us": [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5],
+          "bin_ends_us": [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
+          "bin_centers_us": [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75, 4.25, 4.75],
+          "counts": [1200, 956, 760, 610, 488, 390, 314, 252, 205, 168]
+        },
+        "fit": {
+          "schema_version": "lifetime_exponential_fit.v1",
+          "fit_engine_version": "standard_library_log_linear_grid.v1",
+          "model": "exponential_decay_with_background",
+          "background_enabled": true,
+          "parameter_order": ["amplitude", "lifetime", "background"],
+          "fit_range": {
+            "min": 0,
+            "max": 4.5,
+            "unit": "microsecond"
+          },
+          "bin_count": 10,
+          "total_counts": 5343,
+          "amplitude": {
+            "value": 1198.4,
+            "standard_error": 42.7,
+            "unit": "counts"
+          },
+          "lifetime": {
+            "value": 2.21,
+            "standard_error": 0.08,
+            "confidence_interval": [2.05, 2.37],
+            "confidence_interval_95": [2.05, 2.37],
+            "unit": "microsecond"
+          },
+          "background": {
+            "value": 7.8,
+            "standard_error": 5.2,
+            "unit": "counts",
+            "fixed": false
+          },
+          "covariance_matrix": [
+            [1823.29, -2.11, -55.2],
+            [-2.11, 0.0064, 0.18],
+            [-55.2, 0.18, 27.04]
+          ]
+        },
+        "fit_quality": {
+          "chi_square": 6.42,
+          "reduced_chi_square": 0.917,
+          "degrees_of_freedom": 7,
+          "diagnostic_codes": ["OK"],
+          "fit_quality_label": "good"
+        },
+        "residuals": [-6.2, -7.1, -9.5, -5.5, -5.1, -5.9, -4.8, -5.6, -4, -2.5],
+        "normalized_residuals": [-0.179, -0.23, -0.344, -0.223, -0.231, -0.299, -0.271, -0.353, -0.279, -0.193],
+        "fitted_counts": [1206.2, 963.1, 769.5, 615.5, 493.1, 395.9, 318.8, 257.6, 209, 170.5],
+        "diagnostic_codes": ["OK"],
+        "inputs": {
+          "cleaned_dataset": {
+            "artifact_id": "art_demo_cleaned_dataset_csv",
+            "storage_uri": "experiments/exp_muon_lifetime_demo/datasets/ds_demo_muon_lifetime/cleaned.csv",
+            "checksum_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "content_type": "text/csv"
+          },
+          "source_artifact_ids": ["art_demo_raw_dataset_csv", "art_demo_cleaned_dataset_csv"]
+        },
+        "execution": {
+          "completed_at": "2026-06-19T01:20:05+00:00",
+          "notes": "TASK-306 records deterministic exponential fit results and uncertainty estimates."
+        },
+        "chart_artifact_ids": ["art_demo_analysis_histogram_svg"],
+        "charts": [
+          {
+            "artifact_id": "art_demo_analysis_histogram_svg",
+            "artifact_type": "chart_svg",
+            "chart_type": "lifetime_histogram",
+            "storage_uri": "experiments/exp_muon_lifetime_demo/analysis/anjob_demo_muon_lifetime/lifetime_histogram.svg",
+            "content_type": "image/svg+xml",
+            "filename": "lifetime_histogram.svg",
+            "byte_size": 3264,
+            "checksum_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "metadata": {
+              "schema_version": "lifetime_histogram_chart.v1",
+              "chart_type": "lifetime_histogram",
+              "deterministic": true
+            }
+          }
+        ],
+        "deferred_task_outputs": ["TASK-307 analysis result API and review UI"]
+      },
+      "chart_artifacts": [
+        {
+          "artifact_id": "art_demo_analysis_histogram_svg",
+          "artifact_type": "chart_svg",
+          "status": "available",
+          "experiment_id": "exp_muon_lifetime_demo",
+          "dataset_id": "ds_demo_muon_lifetime",
+          "job_id": "job_demo_muon_lifetime_analysis",
+          "created_by": "usr_instructor_demo",
+          "storage_uri": "experiments/exp_muon_lifetime_demo/analysis/anjob_demo_muon_lifetime/lifetime_histogram.svg",
+          "filename": "lifetime_histogram.svg",
+          "content_type": "image/svg+xml",
+          "byte_size": 3264,
+          "checksum_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "schema_version": null,
+          "template_version": null,
+          "source_artifact_ids": ["art_demo_raw_dataset_csv", "art_demo_cleaned_dataset_csv"],
+          "metadata": {
+            "schema_version": "lifetime_histogram_chart.v1",
+            "chart_service_version": "static_svg_chart.v1",
+            "chart_type": "lifetime_histogram",
+            "analysis_job_id": "anjob_demo_muon_lifetime",
+            "job_id": "job_demo_muon_lifetime_analysis",
+            "dataset_id": "ds_demo_muon_lifetime",
+            "histogram_schema_version": "lifetime_histogram.v1",
+            "source_format": "counts",
+            "bin_count": 10,
+            "total_counts": 5343,
+            "bin_width_us": 0.5,
+            "deterministic": true
+          },
+          "created_at": "2026-06-19T01:20:04+00:00",
+          "updated_at": "2026-06-19T01:20:04+00:00"
+        }
+      ]
+    }
+  ]
+}

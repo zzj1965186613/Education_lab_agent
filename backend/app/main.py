@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from backend.app.analysis import AnalysisResultReviewService
+from backend.app.api.v1.analysis import create_analysis_router
 from backend.app.api.v1.datasets import create_dataset_router
 from backend.app.api.v1.health import create_health_router
 from backend.app.core.config import AppConfig, load_config
@@ -28,6 +30,7 @@ def create_app(
     *,
     dataset_upload_service: DatasetUploadService | None = None,
     dataset_actor_resolver: Any | None = None,
+    analysis_result_service: AnalysisResultReviewService | None = None,
 ) -> Any | None:
     """Create the optional FastAPI application shell."""
 
@@ -47,6 +50,11 @@ def create_app(
         dataset_router = create_dataset_router(dataset_upload_service, dataset_actor_resolver)
         if dataset_router is not None:
             app.include_router(dataset_router, prefix=active_config.api_v1_prefix)
+
+    if analysis_result_service is not None:
+        analysis_router = create_analysis_router(analysis_result_service)
+        if analysis_router is not None:
+            app.include_router(analysis_router, prefix=active_config.api_v1_prefix)
 
     return app
 
